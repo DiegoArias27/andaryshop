@@ -34,6 +34,7 @@ import { scrimGradient, backgroundSizeFor, useBannerDevice } from '../utils/bann
 import { isPackageCollection } from '../utils/collections'
 import { registerMobileSearchInput } from '../utils/mobileSearchFocus'
 import { shuffleStable } from '../utils/shuffle'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import type { ComboPartProgress } from '../context/package-builder-context'
 import type { SizePreferences } from '../context/size-preference-context'
 
@@ -1719,6 +1720,16 @@ export default function Catalog() {
     () => categories.find((c) => c.slug === activeCategory)?.name ?? 'Productos',
     [categories, activeCategory]
   )
+
+  useDocumentMeta({
+    title: packagesOnly ? 'Paquetes' : activeCategory ? categoryName : 'ANDARY SHOP',
+    description: packagesOnly
+      ? 'Arma tu paquete y ahorra — combina playeras, sudaderas y más en ANDARY SHOP.'
+      : activeCategory
+        ? `${categoryName} — ropa urbana streetwear en ANDARY SHOP, con envío a todo México.`
+        : 'ANDARY SHOP — ropa urbana streetwear: playeras, sudaderas y más, con envío a todo México.',
+    path: packagesOnly ? '/?paquetes=1' : activeCategory ? `/?categoria=${activeCategory}` : '/',
+  })
 
   return (
     <div className="page page--catalog">

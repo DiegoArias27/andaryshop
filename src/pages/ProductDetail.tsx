@@ -12,6 +12,7 @@ import { useFavorites } from '../hooks/useFavorites'
 import { useSizePreference } from '../hooks/useSizePreference'
 import { usePulseDirection } from '../hooks/usePulseDirection'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { getPromo } from '../utils/pricing'
 import { buildWhatsappNotifyUrl, buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder } from '../utils/whatsapp'
 import { CheckIcon, HeartIcon, MinusIcon, PlusIcon, TagIcon, WhatsappIcon } from '../components/icons'
@@ -101,6 +102,16 @@ function ProductDetail({ slug }: { slug: string }) {
   const [colorTouched, setColorTouched] = useState(false)
   const [shakeSize, setShakeSize] = useState(false)
   const [shakeColor, setShakeColor] = useState(false)
+
+  useDocumentMeta({
+    title: product?.name ?? 'Producto',
+    description:
+      product?.description?.trim() ||
+      `${product?.name ?? 'Este producto'} — ropa urbana streetwear en ANDARY SHOP, con envío a todo México.`,
+    image: product?.main_image_url,
+    path: `/producto/${slug}`,
+    type: 'product',
+  })
 
   useEffect(() => {
     let ignore = false

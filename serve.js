@@ -13,6 +13,11 @@ import { createServer } from 'node:http'
 import sirv from 'sirv'
 
 const port = process.env.PORT || 8080
+// Same var the client bundle reads at build time (see src/api/client.ts) —
+// Railway sets real env vars for the whole container regardless of the
+// VITE_ prefix, so this plain Node process can read it too at runtime.
+const API_URL = process.env.VITE_API_URL || 'http://localhost:4000/api'
+const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').replace(/\/$/, '')
 
 const serve = sirv('dist', {
   single: true,
@@ -24,6 +29,73 @@ const serve = sirv('dist', {
   },
 })
 
-createServer((req, res) => serve(req, res)).listen(port, () => {
+function escapeXml(value) {
+  return value.replace(/[&<>'"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&apos;', '"': '&quot;' })[c])
+}
+
+// Regenerated at most once every 10 minutes — a sitemap doesn't need to be
+// second-fresh, and this avoids hitting the backend on every single crawler
+// request (Googlebot et al. fetch it often).
+const SITEMAP_CACHE_MS = 10 * 60 * 1000
+let sitemapCache = { xml: null, at: 0 }
+
+async function buildSitemap() {
+  const [categoriesRes, productsRes] = await Promise.all([
+    fetch(`${API_URL}/categories`),
+    fetch(`${API_URL}/products`),
+  ])
+  const categories = categoriesRes.ok ? await categoriesRes.json() : []
+  const products = productsRes.ok ? await productsRes.json() : []
+
+  const urls = [
+    `${SITE_URL}/`,
+    ...categories.filter((c) => c.show_in_nav && c.has_stock).map((c) => `${SITE_URL}/?categoria=${c.slug}`),
+    ...products.map((p) => `${SITE_URL}/producto/${p.slug}`),
+  ]
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((url) => `  <url><loc>${escapeXml(url)}</loc></url>`).join('\n')}
+</urlset>
+`
+}
+
+async function handleSitemap(res) {
+  const now = Date.now()
+  if (!sitemapCache.xml || now - sitemapCache.at > SITEMAP_CACHE_MS) {
+    try {
+      sitemapCache = { xml: await buildSitemap(), at: now }
+    } catch (err) {
+      console.error('[sitemap] failed to build, serving last known copy if any:', err)
+      if (!sitemapCache.xml) {
+        res.writeHead(502, { 'Content-Type': 'text/plain' })
+        res.end('Could not generate sitemap')
+        return
+      }
+    }
+  }
+  res.writeHead(200, { 'Content-Type': 'application/xml', 'Cache-Control': 'public, max-age=600' })
+  res.end(sitemapCache.xml)
+}
+
+function handleRobots(res) {
+  const body = `User-agent: *
+Allow: /
+Disallow: /carrito
+Disallow: /cuenta
+Disallow: /pedido/
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`
+  res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' })
+  res.end(body)
+}
+
+createServer((req, res) => {
+  const pathname = req.url.split('?')[0]
+  if (pathname === '/sitemap.xml') return handleSitemap(res)
+  if (pathname === '/robots.txt') return handleRobots(res)
+  serve(req, res)
+}).listen(port, () => {
   console.log(`Serving dist/ on port ${port}`)
 })
