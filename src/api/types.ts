@@ -258,6 +258,8 @@ export interface BannerElement {
   borderColor?: string | null
   /** iOS-style frosted glass fill — see admin/src/api/types.ts. */
   glass?: boolean
+  /** 0-100, default 100 (fully opaque) when unset — see admin/src/api/types.ts. */
+  opacity?: number
   align?: 'left' | 'center'
   linkType?: 'catalog' | 'collection' | 'category' | 'packages' | 'url'
   collectionSlug?: string | null

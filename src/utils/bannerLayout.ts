@@ -123,9 +123,11 @@ export function bannerElementStyle(el: BannerElement, layout: BannerDeviceLayout
       boxShadow: shadow ? shadowCss(shadow) : undefined,
       border: el.borderColor ? `${cqw(layout.borderWidth ?? 1, device)} solid ${el.borderColor}` : undefined,
       transform: el.align === 'center' ? 'translateX(-50%)' : undefined,
+      opacity: el.opacity != null ? el.opacity / 100 : undefined,
     }
   }
   const style: CSSProperties = {
+    opacity: el.opacity != null ? el.opacity / 100 : undefined,
     color: el.color,
     fontFamily: el.fontFamily,
     fontSize: cqw(layout.fontSize, device),
