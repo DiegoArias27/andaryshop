@@ -72,6 +72,12 @@ export default function ProductCard({
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const favorite = isFavorite(product.id)
   const [hovered, setHovered] = useState(false)
+  // A photo URL can go stale (deleted from the bucket, color repainted over
+  // in admin) without the product's own data ever being touched again —
+  // tracked as a growing set (never cleared) so a URL that fails once is
+  // skipped for the rest of this card's life instead of showing the
+  // browser's bare broken-image icon forever.
+  const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set())
   const [added, setAdded] = useState(false)
   const [burst, setBurst] = useState(false)
   const [selectedSize, setSelectedSize] = useState<string | null>(null)
@@ -310,7 +316,12 @@ export default function ProductCard({
   // are already filtered out of `filteredProducts` before reaching here.
   const isFullyOutOfStock = !!product.variants && product.variants.every((v) => v.stock <= 0)
   const activeColorImage = activeColorName ? product.imagesByColor?.[activeColorName] : undefined
-  const displayImage = activeColorImage ?? product.image
+  const primaryImage = activeColorImage ?? product.image
+  // Tried in order, skipping anything already known broken — the product's
+  // own main photo first, then any other color's, as a last resort before
+  // falling back to the plain placeholder box.
+  const imageCandidates = [primaryImage, product.image, ...Object.values(product.imagesByColor ?? {})]
+  const displayImage = imageCandidates.find((url): url is string => !!url && !brokenImages.has(url)) ?? null
   const showSecondary = hovered && !activeColorImage && !!product.secondaryImage
   // Once a size is chosen (by tap or by the site-wide preferred-size
   // preselect), the swatch row narrows to only the colors that size
@@ -340,6 +351,7 @@ export default function ProductCard({
             alt={product.name}
             loading="lazy"
             className={`product-card__img ${showSecondary ? 'product-card__img--hidden' : ''}`}
+            onError={() => setBrokenImages((prev) => new Set(prev).add(displayImage))}
           />
         ) : (
           <div className="product-card__placeholder" />

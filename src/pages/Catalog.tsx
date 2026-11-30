@@ -425,7 +425,7 @@ function CollectionSection({
   // while browsing the homepage's collection sections.
   const filteredPreview = previewSource.filter((p) => {
     const inStock = p.variants.some((v) => v.stock > 0)
-    const sizeOk = selectedSizes.length === 0 || p.variants.some((v) => selectedSizes.includes(v.size))
+    const sizeOk = selectedSizes.length === 0 || p.variants.some((v) => selectedSizes.includes(v.size) && v.stock > 0)
     const brandOk = selectedBrands.length === 0 || (!!p.brand_name && selectedBrands.includes(p.brand_name))
     return inStock && sizeOk && brandOk
   })
@@ -1273,7 +1273,7 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
       // "agotado" card nobody can act on (ProductDetail's own AVISARME flow
       // still works fine for someone who reaches it via a direct link).
       const inStock = p.variants.some((v) => v.stock > 0)
-      const sizeOk = selectedSizes.length === 0 || p.variants.some((v) => selectedSizes.includes(v.size))
+      const sizeOk = selectedSizes.length === 0 || p.variants.some((v) => selectedSizes.includes(v.size) && v.stock > 0)
       const brandOk = selectedBrands.length === 0 || (!!p.brand_name && selectedBrands.includes(p.brand_name))
       const neckOk = category !== 'playeras' || neckTypeFilter === 'ambas' || p.neck_type === neckTypeFilter
       const searchOk = !term || p.name.toLowerCase().includes(term) || (p.description ?? '').toLowerCase().includes(term)
