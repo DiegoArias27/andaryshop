@@ -187,8 +187,9 @@ img {
 }
 
 .santa-sleigh {
+  /* top is set inline per-flight by SantaSleigh.tsx (randomized on every
+     loop restart), not fixed here. */
   position: fixed;
-  top: 32%;
   left: 0;
   z-index: 15;
   background: none;

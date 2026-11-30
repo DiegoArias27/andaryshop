@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type AnimationEvent, type MouseEvent } from 'react'
 import { useToast } from '../../hooks/useToast'
 import { playSleighBells } from '../../utils/sleighBells'
 
@@ -50,8 +50,30 @@ function Reindeer({ x, delay }: { x: number; delay: number }) {
 const BOOST_RATE = 4
 const BOOST_HOLD_MS = 1200
 
+// Vertical band (vh from the top) the sleigh can fly across — re-picked on
+// every pass so it doesn't always cross the exact same strip of the
+// screen. Kept clear of the header above and the bottom nav/cart bubble
+// below.
+const MIN_TOP_VH = 16
+const MAX_TOP_VH = 52
+
+function randomTop(): number {
+  return MIN_TOP_VH + Math.random() * (MAX_TOP_VH - MIN_TOP_VH)
+}
+
+const GREETINGS = [
+  '¡Feliz Navidad! 🎄',
+  '¡Ho ho ho! 🎅',
+  '¡Felices fiestas! 🎁',
+  '¡Que la magia navideña te acompañe! ✨',
+  '¡Jingle bells, jingle bells! 🔔',
+  '¡Una Navidad llena de alegría para ti! ⭐',
+]
+
 export default function SantaSleigh() {
   const [enabled, setEnabled] = useState(true)
+  const [topVh, setTopVh] = useState(randomTop)
+  const lastGreetingRef = useRef<string | null>(null)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -61,8 +83,20 @@ export default function SantaSleigh() {
 
   if (!enabled) return null
 
+  // Fires once per flight (the long infinite loop restarting) — picks a
+  // new crossing height for the NEXT pass, so consecutive flights don't
+  // all trace the exact same line.
+  function handleAnimationIteration(e: AnimationEvent<HTMLButtonElement>) {
+    if (e.animationName !== 'santa-fly') return
+    setTopVh(randomTop())
+  }
+
   function handleClick(e: MouseEvent<HTMLButtonElement>) {
-    showToast('¡Feliz Navidad! 🎄')
+    // Avoids repeating the same line twice in a row.
+    const next = GREETINGS.filter((g) => g !== lastGreetingRef.current)
+    const greeting = next[Math.floor(Math.random() * next.length)]
+    lastGreetingRef.current = greeting
+    showToast(greeting)
     playSleighBells()
     // playbackRate scales how fast the animation's own current position
     // advances — unlike swapping animation-duration on a long-running
@@ -85,7 +119,14 @@ export default function SantaSleigh() {
   }
 
   return (
-    <button type="button" className="santa-sleigh" onClick={handleClick} aria-label="Sorpresa navideña">
+    <button
+      type="button"
+      className="santa-sleigh"
+      style={{ top: `${topVh}vh` }}
+      onClick={handleClick}
+      onAnimationIteration={handleAnimationIteration}
+      aria-label="Sorpresa navideña"
+    >
       <svg viewBox="0 0 280 70" width="150" height="38" fill="none">
         <line x1="98" y1="30" x2="116" y2="26" stroke="#5c3a1e" strokeWidth="1.5" strokeLinecap="round" />
         <Reindeer x={130} delay={0} />
