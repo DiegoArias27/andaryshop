@@ -840,7 +840,7 @@ export default function OnboardingTour() {
   // popping that duplicate just lands back on the same step.
   function goTo(nextId: string, fromId?: string) {
     if (nextId === FINISH) {
-      finish()
+      finish(true)
       return
     }
     setStepId((current) => {
@@ -945,7 +945,11 @@ export default function OnboardingTour() {
 
   if (!active || !step) return null
 
-  function finish() {
+  // `goHome` is true when the tour runs all the way to its last step (a
+  // natural wrap-up, landing back on home makes sense) and false when
+  // it's cut short by the "X" — closing early should leave the person
+  // right where they were, not yank them back to '/'.
+  function finish(goHome: boolean) {
     cancelPackageBuild()
     const beforeItems = initialItemsRef.current ?? []
     for (const item of items) {
@@ -964,7 +968,7 @@ export default function OnboardingTour() {
     initialFavoritesRef.current = null
     initialQuotesRef.current = null
     setTourSeen(true)
-    navigate('/')
+    if (goHome) navigate('/')
   }
 
   function goNext() {
@@ -1058,7 +1062,7 @@ export default function OnboardingTour() {
         />
       )}
       <div className="tour-tooltip" style={tooltipStyle(rect, step.blocking !== false)}>
-        <button type="button" className="tour-tooltip__close" onClick={finish} aria-label="Cerrar tutorial">
+        <button type="button" className="tour-tooltip__close" onClick={() => finish(false)} aria-label="Cerrar tutorial">
           <CloseIcon />
         </button>
         <h3>{displayTitle}</h3>

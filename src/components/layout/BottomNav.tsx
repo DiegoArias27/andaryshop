@@ -1,14 +1,21 @@
 import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useCustomerAuth } from '../../hooks/useCustomerAuth'
+import { useFavorites } from '../../hooks/useFavorites'
 import { AccountIcon, HeartIcon, HomeIcon, SearchIcon } from '../icons'
 import { showAndFocusMobileSearchInput } from '../../utils/mobileSearchFocus'
 
 export default function BottomNav() {
   const { customer } = useCustomerAuth()
+  const { favorites } = useFavorites()
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
   const searchOpen = location.pathname === '/' && searchParams.get('buscar') === '1'
+  // Picking a category or "Paquetes" keeps the path at "/" (just the query
+  // string changes), so NavLink's own path-only `isActive` kept showing
+  // Inicio as selected no matter which category was picked — only count as
+  // "on Inicio" when neither filter is in the URL.
+  const isHome = location.pathname === '/' && !searchParams.get('categoria') && !searchParams.get('paquetes')
 
   function handleSearchClick() {
     // Keeps whatever's already in the URL (categoria=sudaderas, paquetes=1…)
@@ -32,13 +39,9 @@ export default function BottomNav() {
 
   return (
     <nav className="bottom-nav">
-      <NavLink to="/" end className="bottom-nav__item">
-        {({ isActive }) => (
-          <>
-            <HomeIcon filled={isActive} />
-            <span>Inicio</span>
-          </>
-        )}
+      <NavLink to="/" end className={() => `bottom-nav__item ${isHome ? 'active' : ''}`}>
+        <HomeIcon filled={isHome} />
+        <span>Inicio</span>
       </NavLink>
       <button type="button" className="bottom-nav__item" onClick={handleSearchClick}>
         <SearchIcon filled={searchOpen} />
@@ -47,7 +50,12 @@ export default function BottomNav() {
       <NavLink to="/favoritos" className="bottom-nav__item">
         {({ isActive }) => (
           <>
-            <HeartIcon filled={isActive} />
+            <span className="bottom-nav__icon-wrap">
+              <HeartIcon filled={isActive} />
+              {favorites.length > 0 && (
+                <span className="bottom-nav__badge">{favorites.length > 99 ? '99+' : favorites.length}</span>
+              )}
+            </span>
             <span>Favoritos</span>
           </>
         )}
