@@ -65,12 +65,17 @@ export default function GoogleSignInButton({ onSuccess }: { onSuccess?: () => vo
     // component or re-run this effect, it restores the page from the
     // back/forward cache (bfcache) as-is. The button's own iframe comes
     // back in a stale state from that and silently stops responding to
-    // clicks, which otherwise only a hard reload fixes. pageshow's
-    // `persisted` flag is true specifically for a bfcache restore (false on
-    // a normal fresh load, where the mount logic above already handled
-    // it) — re-rendering just for that case fixes it without a reload.
+    // clicks, which otherwise only a hard reload fixes. Simply re-rendering
+    // the button in place wasn't enough (confirmed on a real device) — its
+    // broken state runs deeper than just the DOM, so this forces the exact
+    // same full reload the user would otherwise have to do by hand,
+    // triggered automatically. pageshow's `persisted` flag is true
+    // specifically for a bfcache restore (false on a normal fresh load,
+    // which the mount logic above already handles, and false on Google's
+    // own forward navigation into this page after signing in, which should
+    // never be force-reloaded mid-flow).
     function onPageShow(e: PageTransitionEvent) {
-      if (e.persisted) renderButton()
+      if (e.persisted) window.location.reload()
     }
     window.addEventListener('pageshow', onPageShow)
     return () => window.removeEventListener('pageshow', onPageShow)
