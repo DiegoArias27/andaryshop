@@ -60,25 +60,25 @@ export default function GoogleSignInButton({ onSuccess }: { onSuccess?: () => vo
       document.head.appendChild(script)
     }
 
-    // Clicking the button navigates away to accounts.google.com — pressing
-    // the browser's own back button to return doesn't remount this
-    // component or re-run this effect, it restores the page from the
-    // back/forward cache (bfcache) as-is. The button's own iframe comes
-    // back in a stale state from that and silently stops responding to
-    // clicks, which otherwise only a hard reload fixes. Simply re-rendering
-    // the button in place wasn't enough (confirmed on a real device) — its
-    // broken state runs deeper than just the DOM, so this forces the exact
-    // same full reload the user would otherwise have to do by hand,
-    // triggered automatically. pageshow's `persisted` flag is true
-    // specifically for a bfcache restore (false on a normal fresh load,
-    // which the mount logic above already handles, and false on Google's
-    // own forward navigation into this page after signing in, which should
-    // never be force-reloaded mid-flow).
-    function onPageShow(e: PageTransitionEvent) {
-      if (e.persisted) window.location.reload()
+    // On mobile Safari, clicking the button opens Google's sign-in in a
+    // SEPARATE TAB (confirmed on a real device) — this tab itself never
+    // navigates anywhere, it just goes into the background. Abandoning
+    // that other tab (closing it, or going "back" on IT) and switching
+    // back to this one leaves Google's own script thinking a sign-in
+    // attempt is still pending, so the button silently stops responding to
+    // further clicks. There's no "did you abandon that other tab" event,
+    // but visibilitychange firing back to 'visible' is a reasonable proxy
+    // for "the user just returned to this tab" — re-rendering then (a
+    // cheap operation, scoped to just this one small component, not a full
+    // page reload) resets that stuck state. (A previous attempt listened
+    // for pageshow/persisted instead, assuming a same-tab redirect+bfcache
+    // restore — that was the wrong event entirely for a separate-tab flow,
+    // which is why it never fired.)
+    function onVisibilityChange() {
+      if (document.visibilityState === 'visible') renderButton()
     }
-    window.addEventListener('pageshow', onPageShow)
-    return () => window.removeEventListener('pageshow', onPageShow)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [loginWithGoogle, navigate, onSuccess])
 
   if (!CLIENT_ID) return null
