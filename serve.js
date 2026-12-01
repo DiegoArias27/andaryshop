@@ -18,6 +18,15 @@ const port = process.env.PORT || 8080
 // VITE_ prefix, so this plain Node process can read it too at runtime.
 const API_URL = process.env.VITE_API_URL || 'http://localhost:4000/api'
 const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').replace(/\/$/, '')
+// SITE_URL is the one canonical address (e.g. www.andaryshop.com.mx) — its
+// own bare/apex version (no "www.") is also wired up as a second Railway
+// custom domain so it loads over https too, but should always just forward
+// visitors to the real one below instead of serving the same content again
+// under a second address (duplicate-content, worse for SEO despite the
+// canonical tag already pointing at SITE_URL). null when SITE_URL isn't a
+// "www." host at all (local dev, or a site that never had this split).
+const SITE_HOSTNAME = new URL(SITE_URL).hostname
+const APEX_HOSTNAME = SITE_HOSTNAME.startsWith('www.') ? SITE_HOSTNAME.slice(4) : null
 
 const serve = sirv('dist', {
   single: true,
@@ -92,6 +101,15 @@ Sitemap: ${SITE_URL}/sitemap.xml
 }
 
 createServer((req, res) => {
+  // Only an EXACT match on the bare apex hostname redirects — anything
+  // else (Railway's own *.up.railway.app address included) is left alone,
+  // so this can't accidentally catch Railway's internal healthcheck.
+  const hostHeader = (req.headers.host || '').split(':')[0].toLowerCase()
+  if (APEX_HOSTNAME && hostHeader === APEX_HOSTNAME) {
+    res.writeHead(301, { Location: `${SITE_URL}${req.url}` })
+    res.end()
+    return
+  }
   const pathname = req.url.split('?')[0]
   if (pathname === '/sitemap.xml') return handleSitemap(res)
   if (pathname === '/robots.txt') return handleRobots(res)
