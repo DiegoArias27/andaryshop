@@ -27,6 +27,7 @@ import Favorites from './pages/Favorites'
 import Account from './pages/Account'
 import Cotizador from './pages/Cotizador'
 import OrderStatus from './pages/OrderStatus'
+import PrivacyPolicy from './pages/PrivacyPolicy'
 import NotFound from './pages/NotFound'
 
 function Layout() {
@@ -55,6 +56,7 @@ function Layout() {
             <Route path="/cuenta" element={<Account />} />
             <Route path="/cotizador" element={<Cotizador />} />
             <Route path="/pedido/:token" element={<OrderStatus />} />
+            <Route path="/aviso-de-privacidad" element={<PrivacyPolicy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>

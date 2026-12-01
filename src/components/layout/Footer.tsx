@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { FacebookIcon, InstagramIcon, LocationIcon, WhatsappIcon } from '../icons'
 
 export default function Footer() {
@@ -46,7 +47,10 @@ export default function Footer() {
         </div>
       </div>
 
-      <p className="site-footer__copy">© {new Date().getFullYear()} ANDARY SHOP. Todos los derechos reservados.</p>
+      <p className="site-footer__copy">
+        © {new Date().getFullYear()} ANDARY SHOP. Todos los derechos reservados. ·{' '}
+        <Link to="/aviso-de-privacidad">Aviso de Privacidad</Link>
+      </p>
     </footer>
   )
 }

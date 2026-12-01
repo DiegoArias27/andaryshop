@@ -347,6 +347,13 @@ export default function Cart() {
               <p className="cart-total__hint">
                 Los precios se confirman por WhatsApp; el mensaje enviado no incluye montos.
               </p>
+              <p className="cart-total__hint">
+                Al enviar tu pedido, aceptas nuestro{' '}
+                <Link to="/aviso-de-privacidad" target="_blank" rel="noopener noreferrer">
+                  Aviso de Privacidad
+                </Link>
+                .
+              </p>
 
               <button className="btn btn--whatsapp btn--block" onClick={handleSendOrder}>
                 <WhatsappIcon /> ENVIAR PEDIDO POR WHATSAPP

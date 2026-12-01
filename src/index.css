@@ -2796,6 +2796,41 @@ a.hero-banner__layout-el {
   min-height: 100dvh;
 }
 
+/* Plain legal/article text (Aviso de Privacidad) — readable line length and
+   spacing, nothing fancier needed for a page nobody browses, just reads. */
+.legal-page {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 16px 20px 60px;
+  line-height: 1.6;
+  color: var(--gray-900);
+}
+
+.legal-page h1 {
+  font-size: 24px;
+  margin: 0 0 4px;
+}
+
+.legal-page h2 {
+  font-size: 17px;
+  margin: 28px 0 8px;
+}
+
+.legal-page__updated {
+  color: var(--gray-600);
+  font-size: 14px;
+  margin: 0 0 20px;
+}
+
+.legal-page ul {
+  padding-left: 20px;
+  margin: 8px 0;
+}
+
+.legal-page li {
+  margin-bottom: 6px;
+}
+
 .detail-gallery {
   display: flex;
   flex-direction: column;
