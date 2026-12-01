@@ -52,14 +52,28 @@ export default function GoogleSignInButton({ onSuccess }: { onSuccess?: () => vo
 
     if (window.google) {
       renderButton()
-      return
+    } else {
+      const script = document.createElement('script')
+      script.src = 'https://accounts.google.com/gsi/client'
+      script.async = true
+      script.onload = renderButton
+      document.head.appendChild(script)
     }
 
-    const script = document.createElement('script')
-    script.src = 'https://accounts.google.com/gsi/client'
-    script.async = true
-    script.onload = renderButton
-    document.head.appendChild(script)
+    // Clicking the button navigates away to accounts.google.com — pressing
+    // the browser's own back button to return doesn't remount this
+    // component or re-run this effect, it restores the page from the
+    // back/forward cache (bfcache) as-is. The button's own iframe comes
+    // back in a stale state from that and silently stops responding to
+    // clicks, which otherwise only a hard reload fixes. pageshow's
+    // `persisted` flag is true specifically for a bfcache restore (false on
+    // a normal fresh load, where the mount logic above already handled
+    // it) — re-rendering just for that case fixes it without a reload.
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) renderButton()
+    }
+    window.addEventListener('pageshow', onPageShow)
+    return () => window.removeEventListener('pageshow', onPageShow)
   }, [loginWithGoogle, navigate, onSuccess])
 
   if (!CLIENT_ID) return null
