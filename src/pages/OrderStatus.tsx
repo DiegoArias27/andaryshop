@@ -152,6 +152,11 @@ export default function OrderStatus() {
             <div className={`order-status__banner order-status__banner--${displayStage(order)}`}>
               <span className="order-status__badge">{stageLabel(order)}</span>
               <p>{stageHint(order)}</p>
+              {order.status === 'cancelled' && order.cancelReason?.toLowerCase().includes('stock') && (
+                <Link to="/" className="btn btn--accent btn--sm">
+                  Buscar un reemplazo en el catálogo
+                </Link>
+              )}
             </div>
 
             {!customer && (

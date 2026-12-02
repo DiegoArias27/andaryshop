@@ -5328,6 +5328,10 @@ a.hero-banner__layout-el {
   font-size: 16px;
 }
 
+.order-status__banner .btn {
+  margin-top: 12px;
+}
+
 .order-status__badge {
   display: inline-flex;
   font-weight: 700;
