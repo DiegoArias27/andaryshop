@@ -1,4 +1,5 @@
 import Header from '../components/layout/Header'
+import { useDocumentMeta } from '../hooks/useDocumentMeta'
 
 /** Plain static content — same pattern as NotFound/other simple pages,
  * just wrapped in the normal page/detail header so it's reachable from a
@@ -7,6 +8,15 @@ import Header from '../components/layout/Header'
 export default function PrivacyPolicy() {
   const address = import.meta.env.VITE_STORE_ADDRESS || 'Casuarina 120 B, Circunvalación Nte., 20020 Aguascalientes, Ags.'
   const whatsapp = import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined
+
+  // Without its own title/description this inherited the homepage's —
+  // Google then showed this page in search results with the exact same
+  // snippet as the real homepage, confusingly.
+  useDocumentMeta({
+    title: 'Aviso de Privacidad',
+    description: 'Aviso de privacidad de ANDARY SHOP: qué datos personales recabamos, para qué los usamos y cómo ejercer tus derechos ARCO.',
+    path: '/aviso-de-privacidad',
+  })
 
   return (
     <div className="page page--detail">
