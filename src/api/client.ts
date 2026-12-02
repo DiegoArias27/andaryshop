@@ -138,6 +138,29 @@ export const api = {
   // order has no way to retroactively attach to an account. See
   // Account.tsx's "Mis pedidos".
   getMyOrders: () => request<PublicOrder[]>('/orders/mine'),
+  // Public too, same token-is-the-authorization rule as getOrderByToken —
+  // lets the customer edit their own still-pending order (quitar una
+  // línea, bajar la cantidad, agregar un reemplazo) from OrderStatus.tsx's
+  // self-service editor. Note the field names here (productName/
+  // mainImageUrl) match updateOrder's admin-side shape, NOT createOrder's
+  // own (name/image) — this goes through the same replaceOrderItems() the
+  // admin's edit screen uses, not createOrder.
+  updateMyOrderItems: (
+    token: string,
+    items: {
+      productId: number | null
+      variantId?: number | null
+      productName: string
+      size: string | null
+      colorName: string | null
+      mainImageUrl: string | null
+      unitPrice: number
+      quantity: number
+      discountAmount?: number
+      isGift?: boolean
+      isPreorder?: boolean
+    }[]
+  ) => request<PublicOrder>(`/orders/public/${token}/items`, { method: 'PATCH', body: JSON.stringify({ items }) }),
 
   loginCustomerWithGoogle: (idToken: string) =>
     request<{ token: string; customer: Customer }>('/customers/google', {

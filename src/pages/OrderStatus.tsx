@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { PublicOrder } from '../api/types'
+import type { Product, PublicOrder, PublicOrderItem } from '../api/types'
 import Header from '../components/layout/Header'
 import GoogleSignInButton from '../components/account/GoogleSignInButton'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
+import { useLiveProducts } from '../hooks/useLiveProducts'
 import { useToast } from '../hooks/useToast'
-import { BackIcon, CheckIcon, CloseIcon, CopyIcon, WhatsappIcon } from '../components/icons'
+import { variantStock } from '../utils/stock'
+import { BackIcon, CheckIcon, CloseIcon, CopyIcon, MinusIcon, PlusIcon, TrashIcon, WhatsappIcon } from '../components/icons'
 import { formatPrice } from '../utils/currency'
 
 // What actually shows here is the fulfillment stage (missing → pending →
@@ -55,6 +57,14 @@ function stageHint(order: PublicOrder): string {
   return STAGE_HINTS[displayStage(order)]
 }
 
+// null = can't tell (no productId/size/colorName on this line, or the
+// product list hasn't loaded yet) — never flagged as a problem in that
+// case, same "don't guess" rule Cart.tsx's own stock checks already follow.
+function liveStockFor(products: Product[], item: PublicOrderItem): number | null {
+  if (item.productId == null || !item.size || !item.colorName) return null
+  return variantStock(products, item.productId, item.size, item.colorName)
+}
+
 function formatDate(iso: string) {
   try {
     return new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -72,6 +82,16 @@ export default function OrderStatus() {
   const [notFound, setNotFound] = useState(false)
   const [copied, setCopied] = useState(false)
   const [viewerImage, setViewerImage] = useState<string | null>(null)
+  const liveProducts = useLiveProducts()
+  // Self-service editor (quitar/ajustar cantidad — ver el plan) — a local
+  // draft, only ever sent to updateMyOrderItems as one whole replacement
+  // when "Guardar cambios del pedido" is pressed, same all-at-once pattern
+  // the admin's own edit screen already uses (never one API call per
+  // click). Only reachable at all while order.status === 'pending'.
+  const [editingOrder, setEditingOrder] = useState(false)
+  const [draftItems, setDraftItems] = useState<PublicOrderItem[]>([])
+  const [savingDraft, setSavingDraft] = useState(false)
+  const [draftError, setDraftError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!token) return
@@ -125,6 +145,60 @@ export default function OrderStatus() {
     }
   }
 
+  function startEditingOrder() {
+    if (!order) return
+    setDraftItems(order.items)
+    setDraftError(null)
+    setEditingOrder(true)
+  }
+
+  function cancelEditingOrder() {
+    setEditingOrder(false)
+    setDraftError(null)
+  }
+
+  function removeDraftItem(idx: number) {
+    setDraftItems((items) => items.filter((_, i) => i !== idx))
+  }
+
+  function updateDraftQuantity(idx: number, quantity: number) {
+    setDraftItems((items) => items.map((item, i) => (i === idx ? { ...item, quantity } : item)))
+  }
+
+  async function handleSaveOrderEdit() {
+    if (!token) return
+    if (draftItems.length === 0) {
+      setDraftError('Un pedido necesita al menos una prenda — si ya no quieres ninguna, cancélalo por WhatsApp.')
+      return
+    }
+    setSavingDraft(true)
+    setDraftError(null)
+    try {
+      const updated = await api.updateMyOrderItems(
+        token,
+        draftItems.map((item) => ({
+          productId: item.productId,
+          productName: item.name,
+          size: item.size,
+          colorName: item.colorName,
+          mainImageUrl: item.image,
+          unitPrice: item.unitPrice,
+          quantity: item.quantity,
+          discountAmount: item.discountAmount,
+          isGift: item.isGift,
+          isPreorder: item.isPreorder,
+        }))
+      )
+      setOrder(updated)
+      setEditingOrder(false)
+      showToast('Cambios guardados')
+    } catch (err) {
+      setDraftError(err instanceof Error ? err.message : 'No se pudieron guardar los cambios')
+    } finally {
+      setSavingDraft(false)
+    }
+  }
+
   return (
     <div className="page page--order-status">
       <Header variant="home" />
@@ -157,6 +231,19 @@ export default function OrderStatus() {
                   Buscar un reemplazo en el catálogo
                 </Link>
               )}
+              {order.status === 'pending' &&
+                !editingOrder &&
+                order.items.some((item) => {
+                  const live = liveStockFor(liveProducts, item)
+                  return live != null && live < item.quantity
+                }) && (
+                  <>
+                    <p>Una o más prendas de tu pedido ya no tienen suficiente stock.</p>
+                    <button type="button" className="btn btn--accent btn--sm" onClick={startEditingOrder}>
+                      Editar pedido
+                    </button>
+                  </>
+                )}
             </div>
 
             {!customer && (
@@ -178,48 +265,134 @@ export default function OrderStatus() {
               )}
             </button>
 
-            <ul className="order-status__items">
-              {order.items.map((item, i) => (
-                <li key={i} className="order-status__item">
-                  {item.image ? (
-                    <button
-                      type="button"
-                      className="order-status__item-thumb-btn"
-                      onClick={() => setViewerImage(item.image)}
-                      aria-label="Ver imagen en grande"
-                    >
-                      <img src={item.image} alt="" />
-                    </button>
-                  ) : (
-                    <div className="order-status__item-placeholder" />
-                  )}
-                  <div className="order-status__item-info">
-                    <span className="order-status__item-name">{item.name}</span>
-                    <span className="order-status__item-meta">
-                      {item.size && `Talla ${item.size}`}
-                      {item.size && item.colorName && ' · '}
-                      {item.colorName}
-                      {item.isGift && <span className="tag-wholesale">Regalo</span>}
-                      {item.isPreorder && <span className="badge badge--outofstock">Aviso de disponibilidad</span>}
-                    </span>
-                  </div>
-                  <div className="order-status__item-price">
-                    <span>x{item.quantity}</span>
-                    <strong>{formatPrice(Math.max(0, item.unitPrice - item.discountAmount) * item.quantity)}</strong>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {!editingOrder && (
+              <>
+                <ul className="order-status__items">
+                  {order.items.map((item, i) => (
+                    <li key={i} className="order-status__item">
+                      {item.image ? (
+                        <button
+                          type="button"
+                          className="order-status__item-thumb-btn"
+                          onClick={() => setViewerImage(item.image)}
+                          aria-label="Ver imagen en grande"
+                        >
+                          <img src={item.image} alt="" />
+                        </button>
+                      ) : (
+                        <div className="order-status__item-placeholder" />
+                      )}
+                      <div className="order-status__item-info">
+                        <span className="order-status__item-name">{item.name}</span>
+                        <span className="order-status__item-meta">
+                          {item.size && `Talla ${item.size}`}
+                          {item.size && item.colorName && ' · '}
+                          {item.colorName}
+                          {item.isGift && <span className="tag-wholesale">Regalo</span>}
+                          {item.isPreorder && <span className="badge badge--outofstock">Aviso de disponibilidad</span>}
+                        </span>
+                      </div>
+                      <div className="order-status__item-price">
+                        <span>x{item.quantity}</span>
+                        <strong>{formatPrice(Math.max(0, item.unitPrice - item.discountAmount) * item.quantity)}</strong>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
 
-            <div className="order-status__total">
-              <span>Total</span>
-              <strong>{formatPrice(order.total)}</strong>
-            </div>
-            <p className="order-status__date">Pedido el {formatDate(order.createdAt)}</p>
+                <div className="order-status__total">
+                  <span>Total</span>
+                  <strong>{formatPrice(order.total)}</strong>
+                </div>
+                <p className="order-status__date">Pedido el {formatDate(order.createdAt)}</p>
 
-            <a href={buildContactUrl()} target="_blank" rel="noopener noreferrer" className="btn btn--whatsapp btn--block">
-              <WhatsappIcon /> PREGUNTAR POR WHATSAPP
-            </a>
+                {order.status === 'pending' && (
+                  <button type="button" className="btn btn--ghost btn--block" onClick={startEditingOrder}>
+                    Editar pedido
+                  </button>
+                )}
+
+                <a href={buildContactUrl()} target="_blank" rel="noopener noreferrer" className="btn btn--whatsapp btn--block">
+                  <WhatsappIcon /> PREGUNTAR POR WHATSAPP
+                </a>
+              </>
+            )}
+
+            {editingOrder && (
+              <div className="order-status__edit">
+                <ul className="order-status__items">
+                  {draftItems.map((item, i) => {
+                    const live = liveStockFor(liveProducts, item)
+                    const short = live != null && live < item.quantity
+                    const max = live != null ? Math.max(0, live) : undefined
+                    return (
+                      <li key={i} className="order-status__item">
+                        {item.image ? (
+                          <img src={item.image} alt="" />
+                        ) : (
+                          <div className="order-status__item-placeholder" />
+                        )}
+                        <div className="order-status__item-info">
+                          <span className="order-status__item-name">{item.name}</span>
+                          <span className="order-status__item-meta">
+                            {item.size && `Talla ${item.size}`}
+                            {item.size && item.colorName && ' · '}
+                            {item.colorName}
+                          </span>
+                          {short && (
+                            <span className="badge badge--outofstock">
+                              {live === 0 ? 'Sin stock' : `Solo quedan ${live}`}
+                            </span>
+                          )}
+                        </div>
+                        <div className="order-status__item-actions">
+                          <div className="qty-stepper">
+                            <button
+                              type="button"
+                              onClick={() => updateDraftQuantity(i, Math.max(1, item.quantity - 1))}
+                              aria-label="Restar"
+                            >
+                              <MinusIcon />
+                            </button>
+                            <span>{item.quantity}</span>
+                            <button
+                              type="button"
+                              className={max != null && item.quantity >= max ? 'qty-stepper__btn--disabled' : ''}
+                              onClick={() => {
+                                if (max != null && item.quantity >= max) return
+                                updateDraftQuantity(i, item.quantity + 1)
+                              }}
+                              aria-label="Sumar"
+                            >
+                              <PlusIcon />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--ghost"
+                            onClick={() => removeDraftItem(i)}
+                            aria-label="Quitar"
+                          >
+                            <TrashIcon />
+                          </button>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+
+                {draftError && <p className="form-error">{draftError}</p>}
+
+                <div className="order-status__edit-actions">
+                  <button type="button" className="btn btn--ghost" onClick={cancelEditingOrder} disabled={savingDraft}>
+                    Cancelar
+                  </button>
+                  <button type="button" className="btn btn--accent btn--block" onClick={handleSaveOrderEdit} disabled={savingDraft}>
+                    {savingDraft ? 'Guardando…' : 'Guardar cambios del pedido'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
