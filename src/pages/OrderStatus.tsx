@@ -226,36 +226,48 @@ export default function OrderStatus() {
             {!editingThisOrder && (
               <>
                 <ul className="order-status__items">
-                  {order.items.map((item, i) => (
-                    <li key={i} className="order-status__item">
-                      {item.image ? (
-                        <button
-                          type="button"
-                          className="order-status__item-thumb-btn"
-                          onClick={() => setViewerImage(item.image)}
-                          aria-label="Ver imagen en grande"
-                        >
-                          <img src={item.image} alt="" />
-                        </button>
-                      ) : (
-                        <div className="order-status__item-placeholder" />
-                      )}
-                      <div className="order-status__item-info">
-                        <span className="order-status__item-name">{item.name}</span>
-                        <span className="order-status__item-meta">
-                          {item.size && `Talla ${item.size}`}
-                          {item.size && item.colorName && ' · '}
-                          {item.colorName}
-                          {item.isGift && <span className="tag-wholesale">Regalo</span>}
-                          {item.isPreorder && <span className="badge badge--outofstock">Aviso de disponibilidad</span>}
-                        </span>
-                      </div>
-                      <div className="order-status__item-price">
-                        <span>x{item.quantity}</span>
-                        <strong>{formatPrice(Math.max(0, item.unitPrice - item.discountAmount) * item.quantity)}</strong>
-                      </div>
-                    </li>
-                  ))}
+                  {order.items.map((item, i) => {
+                    // Only meaningful while the order can still be acted on —
+                    // a confirmed/delivered item was already handed over, so
+                    // the product later selling out elsewhere says nothing
+                    // about THIS order's own copy of it.
+                    const checkStock = order.status === 'pending' || order.status === 'cancelled'
+                    const live = checkStock ? liveStockFor(liveProducts, item) : null
+                    const short = live != null && live < item.quantity
+                    return (
+                      <li key={i} className="order-status__item">
+                        {item.image ? (
+                          <button
+                            type="button"
+                            className="order-status__item-thumb-btn"
+                            onClick={() => setViewerImage(item.image)}
+                            aria-label="Ver imagen en grande"
+                          >
+                            <img src={item.image} alt="" />
+                          </button>
+                        ) : (
+                          <div className="order-status__item-placeholder" />
+                        )}
+                        <div className="order-status__item-info">
+                          <span className="order-status__item-name">{item.name}</span>
+                          <span className="order-status__item-meta">
+                            {item.size && `Talla ${item.size}`}
+                            {item.size && item.colorName && ' · '}
+                            {item.colorName}
+                            {item.isGift && <span className="tag-wholesale">Regalo</span>}
+                            {item.isPreorder && <span className="badge badge--outofstock">Aviso de disponibilidad</span>}
+                            {short && (
+                              <span className="badge badge--outofstock">{live === 0 ? 'Sin stock' : `Solo quedan ${live}`}</span>
+                            )}
+                          </span>
+                        </div>
+                        <div className="order-status__item-price">
+                          <span>x{item.quantity}</span>
+                          <strong>{formatPrice(Math.max(0, item.unitPrice - item.discountAmount) * item.quantity)}</strong>
+                        </div>
+                      </li>
+                    )
+                  })}
                 </ul>
 
                 <div className="order-status__total">
