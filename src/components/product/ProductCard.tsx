@@ -4,6 +4,7 @@ import type { Collection, Product } from '../../api/types'
 import { useCart } from '../../hooks/useCart'
 import { useFavorites } from '../../hooks/useFavorites'
 import { usePackageBuilder } from '../../hooks/usePackageBuilder'
+import { useOrderEdit } from '../../hooks/useOrderEdit'
 import { useSizePreference } from '../../hooks/useSizePreference'
 import { useToast } from '../../hooks/useToast'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
@@ -66,6 +67,7 @@ export default function ProductCard({
   const { isFavorite, toggleFavorite } = useFavorites()
   const { items: cartItems, addItem } = useCart()
   const { activeCollection, isInActiveCollection, canPick, pick, startBuildingAndPick, countFor } = usePackageBuilder()
+  const orderEdit = useOrderEdit()
   const { sizeByCategory } = useSizePreference()
   const { showToast } = useToast()
   const navigate = useNavigate()
@@ -231,6 +233,26 @@ export default function ProductCard({
     }
     const colorName = activeColorName ?? uniqueColors[0]?.name
     const effectiveSize = selectedSize ?? filteredSize
+    if (orderEdit.active) {
+      const variant = effectiveSize
+        ? product.variants?.find((v) => v.size === effectiveSize && v.colorName === colorName && v.stock > 0)
+        : (product.variants?.find((v) => v.colorName === colorName && v.stock > 0) ?? product.variants?.find((v) => v.stock > 0))
+      if (!variant) return
+      orderEdit.addItem({
+        productId: product.id,
+        name: product.name,
+        size: variant.size,
+        colorName: variant.colorName,
+        image: product.imagesByColor?.[variant.colorName] ?? product.image,
+        unitPrice: price,
+        quantity: 1,
+        discountAmount: 0,
+        isGift: false,
+        isPreorder: false,
+      })
+      setAdded(true)
+      return
+    }
     if (inScope && rawProduct) {
       const variant = effectiveSize
         ? rawProduct.variants.find((v) => v.size === effectiveSize && v.color_name === colorName && v.stock > 0)
@@ -305,11 +327,13 @@ export default function ProductCard({
     setColorTouched(true)
   }
 
-  const canQuickAdd = inScope
-    ? !!rawProduct?.variants.some((v) => canPick(rawProduct, v))
-    : sectionCandidate
-      ? !!rawProduct?.variants.some((v) => v.stock > 0)
-      : !!product.variants?.some((v) => v.stock > 0)
+  const canQuickAdd = orderEdit.active
+    ? !!product.variants?.some((v) => v.stock > 0)
+    : inScope
+      ? !!rawProduct?.variants.some((v) => canPick(rawProduct, v))
+      : sectionCandidate
+        ? !!rawProduct?.variants.some((v) => v.stock > 0)
+        : !!product.variants?.some((v) => v.stock > 0)
   // Used for the AGOTADO ribbon on cards that still render this product
   // (favorites, cart) even though every size/color has sold out — the
   // catalog grid itself never gets this far, since fully sold-out products
@@ -409,7 +433,7 @@ export default function ProductCard({
           <button
             className={`product-card__add ${added ? 'product-card__add--done' : ''}`}
             onClick={handleQuickAdd}
-            aria-label={packageMode ? 'Añadir a la selección' : 'Añadir al carrito'}
+            aria-label={orderEdit.active ? 'Agregar al pedido' : packageMode ? 'Añadir a la selección' : 'Añadir al carrito'}
           >
             {added ? <CheckIcon /> : <CartIcon />}
           </button>
@@ -421,7 +445,7 @@ export default function ProductCard({
             onClick={handleQuickAdd}
           >
             {added ? <CheckIcon /> : <CartIcon />}
-            {added ? 'Agregado' : packageMode ? 'Agregar a la selección' : 'Agregar al carrito'}
+            {added ? 'Agregado' : orderEdit.active ? 'Agregar al pedido' : packageMode ? 'Agregar a la selección' : 'Agregar al carrito'}
           </button>
         )}
       </div>

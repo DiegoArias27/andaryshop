@@ -8,6 +8,7 @@ import ZoomImage from '../components/product/ZoomImage'
 import MobileCarousel from '../components/product/MobileCarousel'
 import { useCart } from '../hooks/useCart'
 import { usePackageBuilder } from '../hooks/usePackageBuilder'
+import { useOrderEdit } from '../hooks/useOrderEdit'
 import { useFavorites } from '../hooks/useFavorites'
 import { useSizePreference } from '../hooks/useSizePreference'
 import { usePulseDirection } from '../hooks/usePulseDirection'
@@ -64,6 +65,7 @@ function ProductDetail({ slug }: { slug: string }) {
   const { items: cartItems, addItem, removeItem, updateQuantity } = useCart()
   const { activeCollection, isInActiveCollection, packagesFor, canPick, pick, startBuildingAndPick, removeOne } =
     usePackageBuilder()
+  const orderEdit = useOrderEdit()
   const { isFavorite, toggleFavorite } = useFavorites()
   const { sizeByCategory } = useSizePreference()
   const isDesktop = useMediaQuery('(min-width: 1024px)')
@@ -349,6 +351,30 @@ function ProductDetail({ slug }: { slug: string }) {
     setLastAddedVariantId(activeVariant.id)
   }
 
+  // Adding a replacement/extra item to a pending order being self-service-
+  // edited (see OrderStatus.tsx + OrderEditContext) — a separate pool from
+  // the normal cart, so it never touches cartItems/addItem. Stays on the
+  // draft only; nothing reaches the server until the real "Guardar cambios
+  // del pedido" button (here or on the order page/floating bar) is pressed.
+  function handleAddToOrder() {
+    if (!product || !activeVariant || !orderEdit.token) return
+    if (promptForChoice()) return
+    if (activeVariant.stock <= 0) return
+    orderEdit.addItem({
+      productId: product.id,
+      name: product.name,
+      size: activeVariant.size,
+      colorName: activeVariant.color_name,
+      image: colorThumb(product, activeVariant.color_name),
+      unitPrice: parseFloat(product.price),
+      quantity: Math.max(1, Math.min(quantity, activeVariant.stock)),
+      discountAmount: 0,
+      isGift: false,
+      isPreorder: false,
+    })
+    navigate(`/pedido/${orderEdit.token}`)
+  }
+
   function handleConfirmChanges() {
     if (!product || !activeVariant || !editItem) return
     const isOut = activeVariant.stock <= 0
@@ -491,7 +517,7 @@ function ProductDetail({ slug }: { slug: string }) {
   // line outright (not additive) and the package builder tracks its own
   // picks separately, so neither needs this adjustment.
   const alreadyInCart =
-    !editItem && !editSelection && !buildingForThisProduct && product && activeVariant
+    !editItem && !editSelection && !buildingForThisProduct && !orderEdit.active && product && activeVariant
       ? cartItems
           .filter((i) => i.productId === product.id && i.size === activeVariant.size && i.colorName === activeVariant.color_name)
           .reduce((sum, i) => sum + i.quantity, 0)
@@ -580,6 +606,7 @@ function ProductDetail({ slug }: { slug: string }) {
       <div className="detail-body">
         {editItem && <span className="badge badge--blink">EDITANDO ARTÍCULO DEL CARRITO</span>}
         {editSelection && <span className="badge badge--blink">EDITANDO ARTÍCULO DE LA SELECCIÓN</span>}
+        {orderEdit.active && <span className="badge badge--blink">AGREGANDO AL PEDIDO #{orderEdit.orderId}</span>}
         {product.is_bestseller ? (
           <span className="badge badge--bestseller">MÁS VENDIDO</span>
         ) : (
@@ -729,7 +756,11 @@ function ProductDetail({ slug }: { slug: string }) {
       </div>
 
       <div className="detail-footer">
-        {editSelection ? (
+        {orderEdit.active ? (
+          <button className="btn btn--primary" onClick={handleAddToOrder} disabled={!activeVariant || activeVariant.stock <= 0}>
+            Guardar cambios del pedido
+          </button>
+        ) : editSelection ? (
           <button className="btn btn--primary" onClick={handleConfirmSelectionEdit} disabled={!activeVariant}>
             CONFIRMAR CAMBIOS
           </button>
@@ -766,7 +797,7 @@ function ProductDetail({ slug }: { slug: string }) {
             )}
           </button>
         )}
-        {!buildingForThisProduct && (
+        {!buildingForThisProduct && !orderEdit.active && (
           <button className="btn btn--whatsapp btn--sm" onClick={handleQuickOrder}>
             <WhatsappIcon /> <span className="btn--whatsapp__label">{outOfStock ? 'AVISARME' : 'PEDIR'}</span>
           </button>

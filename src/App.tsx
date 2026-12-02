@@ -4,6 +4,7 @@ import { FavoritesProvider } from './context/FavoritesContext'
 import { CustomerAuthProvider } from './context/CustomerAuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { PackageBuilderProvider } from './context/PackageBuilderContext'
+import { OrderEditProvider } from './context/OrderEditContext'
 import { SizePreferenceProvider } from './context/SizePreferenceContext'
 import { QuotesProvider } from './context/QuotesContext'
 import { CatalogFiltersProvider } from './context/CatalogFiltersContext'
@@ -19,7 +20,9 @@ import CartBubble from './components/cart/CartBubble'
 import CartDrawer from './components/cart/CartDrawer'
 import CotizadorBubble from './components/product/CotizadorBubble'
 import PackagePickerBar from './components/product/PackagePickerBar'
+import OrderEditBar from './components/product/OrderEditBar'
 import OnboardingTour from './components/tour/OnboardingTour'
+import { useOrderEdit } from './hooks/useOrderEdit'
 import Catalog from './pages/Catalog'
 import ProductDetail from './pages/ProductDetail'
 import Cart from './pages/Cart'
@@ -32,10 +35,13 @@ import NotFound from './pages/NotFound'
 
 function Layout() {
   const location = useLocation()
+  const { active: orderEditActive } = useOrderEdit()
   const hideBottomNav = location.pathname.startsWith('/producto/')
   // The package picker bar is about building a selection while browsing the
   // catalog — showing it over the account page (login/orders/profile) makes
   // no sense there and just floats an orphaned "cancelar selección" pill.
+  // Same reasoning hides the order-edit bar — its target page,
+  // /pedido/:token, already shows the same draft inline.
   const hidePackagePicker =
     location.pathname.startsWith('/cuenta') ||
     location.pathname.startsWith('/cotizador') ||
@@ -66,7 +72,8 @@ function Layout() {
       <CartBubble />
       <CotizadorBubble />
       <CartDrawer />
-      {!hidePackagePicker && <PackagePickerBar />}
+      {!hidePackagePicker && !orderEditActive && <PackagePickerBar />}
+      {!hidePackagePicker && <OrderEditBar />}
       {!hideBottomNav && <BottomNav />}
       <OnboardingTour />
     </div>
@@ -84,11 +91,13 @@ export default function App() {
                 <QuotesProvider>
                   <CatalogFiltersProvider>
                     <PackageBuilderProvider>
-                      <AccountSync>
-                        <BrowserRouter>
-                          <Layout />
-                        </BrowserRouter>
-                      </AccountSync>
+                      <OrderEditProvider>
+                        <AccountSync>
+                          <BrowserRouter>
+                            <Layout />
+                          </BrowserRouter>
+                        </AccountSync>
+                      </OrderEditProvider>
                     </PackageBuilderProvider>
                   </CatalogFiltersProvider>
                 </QuotesProvider>
