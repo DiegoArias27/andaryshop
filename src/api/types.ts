@@ -392,6 +392,10 @@ export interface PublicOrder {
   id: number
   token: string
   status: 'pending' | 'confirmed' | 'cancelled'
+  /** Shown instead of a bare "Cancelado" on /pedido/:token when present —
+   * most commonly "no hay stock" for one of its items. Null for a
+   * pending/confirmed order, or one cancelled before this field existed. */
+  cancelReason: string | null
   /** The actual stage shown on /pedido/:token — pago faltante → pedido
    * pendiente → empaquetando → entregado. Null for a POS sale. */
   fulfillmentStatus: 'missing' | 'pending' | 'packaging' | 'delivered' | null

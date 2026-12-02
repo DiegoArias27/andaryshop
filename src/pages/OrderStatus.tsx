@@ -38,6 +38,23 @@ const STAGE_HINTS: Record<DisplayStage, string> = {
   cancelled: 'Este pedido fue cancelado.',
 }
 
+// A cancelled order with a reason attached (see cancelOrder/Orders.tsx's
+// "Cancelar pedido (sin stock)") shows that instead of the generic label/
+// hint above — most commonly confirmOrder's own "Stock insuficiente —
+// pide X, hay Y" message passed straight through, naming exactly which
+// item(s) ran out, not just "fue cancelado" with no explanation.
+function stageLabel(order: PublicOrder): string {
+  if (order.status === 'cancelled' && order.cancelReason?.toLowerCase().includes('stock')) {
+    return 'Sin stock disponible'
+  }
+  return STAGE_LABELS[displayStage(order)]
+}
+
+function stageHint(order: PublicOrder): string {
+  if (order.status === 'cancelled' && order.cancelReason) return order.cancelReason
+  return STAGE_HINTS[displayStage(order)]
+}
+
 function formatDate(iso: string) {
   try {
     return new Date(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -133,8 +150,8 @@ export default function OrderStatus() {
         {order && !loading && (
           <div className="order-status">
             <div className={`order-status__banner order-status__banner--${displayStage(order)}`}>
-              <span className="order-status__badge">{STAGE_LABELS[displayStage(order)]}</span>
-              <p>{STAGE_HINTS[displayStage(order)]}</p>
+              <span className="order-status__badge">{stageLabel(order)}</span>
+              <p>{stageHint(order)}</p>
             </div>
 
             {!customer && (
