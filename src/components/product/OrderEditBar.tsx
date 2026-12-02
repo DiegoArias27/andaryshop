@@ -37,9 +37,10 @@ function groupItemsForThumbs(items: PublicOrderItem[]): ThumbGroup[] {
  * the app shell level (App.tsx), hidden only on /pedido/:token itself,
  * which already shows this same draft inline. */
 export default function OrderEditBar() {
-  const { orderId, items, saving, cancelEditing, save } = useOrderEdit()
+  const { active, orderId, items, saving, cancelEditing, save } = useOrderEdit()
   const { showToast } = useToast()
   const navigate = useNavigate()
+  if (!active) return null
 
   const thumbGroups = groupItemsForThumbs(items)
   const total = items.reduce((sum, item) => sum + Math.max(0, item.unitPrice - item.discountAmount) * item.quantity, 0)
