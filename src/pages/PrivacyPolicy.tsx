@@ -23,7 +23,7 @@ export default function PrivacyPolicy() {
       <Header variant="detail" />
       <div className="legal-page">
         <h1>Aviso de Privacidad</h1>
-        <p className="legal-page__updated">Última actualización: diciembre de 2026.</p>
+        <p className="legal-page__updated">Última actualización: 2 de diciembre de 2026.</p>
 
         <p>
           ANDARY SHOP (en adelante, "nosotros" o "la tienda"), con domicilio en {address}, es responsable del
@@ -63,8 +63,9 @@ export default function PrivacyPolicy() {
         <p>
           No vendemos ni compartimos tus datos personales con terceros para fines de mercadotecnia ajena a ANDARY
           SHOP. Sí compartimos la información estrictamente necesaria con proveedores que nos ayudan a operar la
-          tienda (por ejemplo, Google, para el inicio de sesión; y proveedores de hospedaje y almacenamiento en la
-          nube), quienes están obligados a proteger tus datos conforme a esta misma ley.
+          tienda (por ejemplo, Google, para el inicio de sesión y para analítica con Google Analytics; Microsoft, para
+          analítica con Clarity; y proveedores de hospedaje y almacenamiento en la nube), quienes están obligados a
+          proteger tus datos conforme a esta misma ley.
         </p>
 
         <h2>4. Derechos ARCO</h2>
@@ -82,11 +83,17 @@ export default function PrivacyPolicy() {
           indicando tu nombre y la solicitud que deseas realizar.
         </p>
 
-        <h2>5. Uso de cookies y almacenamiento local</h2>
+        <h2>5. Uso de cookies, almacenamiento local y analítica</h2>
         <p>
           Usamos el almacenamiento local de tu navegador para recordar tu carrito, favoritos y preferencias mientras
           navegas como invitado. Si inicias sesión, esta misma información se guarda en tu cuenta para que te
           acompañe entre dispositivos.
+        </p>
+        <p>
+          También usamos <strong>Google Analytics</strong> y <strong>Microsoft Clarity</strong> para entender cómo se
+          usa el sitio (qué páginas se visitan, desde dónde llegan los visitantes, en qué partes de la pantalla hacen
+          clic). Estas herramientas pueden usar cookies propias y registrar tu actividad de navegación de forma
+          agregada; no las usamos para identificarte personalmente ni para fines distintos a mejorar la tienda.
         </p>
 
         <h2>6. Cambios a este aviso</h2>
