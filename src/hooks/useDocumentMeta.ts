@@ -1,7 +1,30 @@
 import { useEffect } from 'react'
 
 const SITE_NAME = 'ANDARY SHOP'
-const SITE_URL = (import.meta.env.VITE_SITE_URL ?? '').replace(/\/$/, '')
+
+// Mirrors serve.js/vite.config.ts's own pickSiteUrl (see site-url.js at the
+// repo root — not imported directly since that file sits outside src/'s own
+// TS project root) — VITE_SITE_URL was set to "railway-url,real-domain" by
+// mistake once already, which a customer saw firsthand as a broken,
+// two-URLs-stuck-together link when sharing a product page (this hook is
+// what sets a product/category page's own canonical/og:url on every
+// client-side route change, since there's no server-side rendering here).
+function pickSiteUrl(raw: string): string {
+  const candidates = raw
+    .split(',')
+    .map((v) => v.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+  const real = candidates.find((v) => {
+    try {
+      return new URL(v).hostname.toLowerCase() !== 'andaryshop.up.railway.app'
+    } catch {
+      return false
+    }
+  })
+  return real ?? candidates[0] ?? ''
+}
+
+const SITE_URL = pickSiteUrl(import.meta.env.VITE_SITE_URL ?? '')
 const DEFAULT_IMAGE = `${SITE_URL}/favicon.jpg`
 
 function setMeta(selector: string, attr: string, value: string) {
