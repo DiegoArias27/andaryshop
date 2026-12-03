@@ -132,11 +132,17 @@ export default function ProductCard({
     return uniqueColors.filter((c) => names.has(c.name))
   }
 
+  // The single size active in the top Talla filter, if this product actually
+  // has it — already prioritized over any saved per-category preference by
+  // Catalog.tsx's own resolveAutoSize, so it wins below too.
+  const filteredSize = autoSize && availableSizes.includes(autoSize) ? autoSize : null
+
   // Pre-selects a size (and, for it, a color) once the card first has any to
-  // offer — a saved site-wide preference (see SizePreferenceModal) wins when
-  // it applies to this product's category and this product actually has it
-  // in stock; otherwise it just defaults to the first size/color, same as
-  // ProductDetail's own default. Only the real-preference case marks
+  // offer — the active Talla filter wins first (filteredSize, above); then a
+  // saved site-wide preference (see SizePreferenceModal) when it applies to
+  // this product's category and this product actually has it in stock;
+  // otherwise it just defaults to the first size/color, same as
+  // ProductDetail's own default. Only the filter/real-preference cases mark
   // size/color as "touched" (skips the quick-add nag) — an arbitrary
   // first-of-the-list default still asks for an explicit confirm, same
   // anti-mistake friction as always. Runs once per card mount so it never
@@ -145,18 +151,18 @@ export default function ProductCard({
   useEffect(() => {
     if (preselectedRef.current || availableSizes.length === 0) return
     preselectedRef.current = true
-    const hasRealPreference = !!preferredSize && availableSizes.includes(preferredSize)
-    const initialSize = hasRealPreference ? (preferredSize as string) : availableSizes[0]
+    const hasRealPreference = !filteredSize && !!preferredSize && availableSizes.includes(preferredSize)
+    const initialSize = filteredSize ?? (hasRealPreference ? (preferredSize as string) : availableSizes[0])
     setSelectedSize(initialSize)
     const validColors = colorsForSize(initialSize)
     setActiveColorName(validColors[0]?.name ?? null)
-    if (hasRealPreference) {
+    if (filteredSize || hasRealPreference) {
       setSizeTouched(true)
       setColorTouched(true)
     }
     // colorsForSize reads product/uniqueColors, both stable per render of this card.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [preferredSize, availableSizes])
+  }, [filteredSize, preferredSize, availableSizes])
 
   const building = !!activeCollection
   const inScope = building && !!rawProduct && isInActiveCollection(rawProduct)
@@ -164,7 +170,6 @@ export default function ProductCard({
   // offer "Añadir a la selección" and have it start that exact build.
   const sectionCandidate = !inScope && !!packageCollection && !!rawProduct ? packageCollection : null
   const packageMode = inScope || !!sectionCandidate
-  const filteredSize = autoSize && availableSizes.includes(autoSize) ? autoSize : null
 
   /** The real ProductVariant for pick()/canPick(), only available when
    * rawProduct was passed (i.e. this card can take part in a package). */
