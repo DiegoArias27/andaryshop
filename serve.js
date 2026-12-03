@@ -41,6 +41,15 @@ const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').split(',
 // "www." host at all (local dev, or a site that never had this split).
 const SITE_HOSTNAME = new URL(SITE_URL).hostname
 const APEX_HOSTNAME = SITE_HOSTNAME.startsWith('www.') ? SITE_HOSTNAME.slice(4) : null
+// Railway injects this automatically for a service with a public domain —
+// the exact *.up.railway.app address this very deploy is reachable at.
+// Falls back to the address actually in use in case it's ever unset (e.g.
+// no public domain configured). Only ever redirected when
+// redirectRailwayDomain (below) is on — unlike the apex redirect above,
+// this one can be flipped off instantly from Configuración, since a
+// visitor should still be able to reach the site here if the real domain's
+// DNS/certificate ever breaks (see refreshRedirectSetting).
+const RAILWAY_PUBLIC_HOSTNAME = (process.env.RAILWAY_PUBLIC_DOMAIN || 'andaryshop.up.railway.app').toLowerCase()
 
 const serve = sirv('dist', {
   single: true,
@@ -101,6 +110,29 @@ async function handleSitemap(res) {
   res.end(sitemapCache.xml)
 }
 
+// Whether a visitor landing on this service's own raw *.up.railway.app
+// address gets redirected to SITE_URL, same idea as the apex→www redirect
+// above — an admin-flippable kill switch (Configuración) for when the real
+// domain's DNS/certificate breaks, so Railway's own address can be shared
+// directly without waiting on a code deploy to stop redirecting into it.
+// Defaults to true (today's actual behavior) until the first successful
+// fetch, and keeps the last known value if a later poll fails — a backend
+// hiccup should never flip this off by accident.
+let redirectRailwayDomain = true
+const REDIRECT_SETTING_POLL_MS = 60 * 1000
+async function refreshRedirectSetting() {
+  try {
+    const res = await fetch(`${API_URL}/settings/public`)
+    if (!res.ok) return
+    const data = await res.json()
+    redirectRailwayDomain = !!data.redirectRailwayDomain
+  } catch (err) {
+    console.error('[settings] failed to refresh redirectRailwayDomain, keeping last known value:', err)
+  }
+}
+refreshRedirectSetting()
+setInterval(refreshRedirectSetting, REDIRECT_SETTING_POLL_MS)
+
 function handleRobots(res) {
   const body = `User-agent: *
 Allow: /
@@ -115,11 +147,16 @@ Sitemap: ${SITE_URL}/sitemap.xml
 }
 
 createServer((req, res) => {
-  // Only an EXACT match on the bare apex hostname redirects — anything
-  // else (Railway's own *.up.railway.app address included) is left alone,
-  // so this can't accidentally catch Railway's internal healthcheck.
+  // Only an EXACT match on either hostname redirects — anything else is
+  // left alone, so this can't accidentally catch Railway's internal
+  // healthcheck.
   const hostHeader = (req.headers.host || '').split(':')[0].toLowerCase()
   if (APEX_HOSTNAME && hostHeader === APEX_HOSTNAME) {
+    res.writeHead(301, { Location: `${SITE_URL}${req.url}` })
+    res.end()
+    return
+  }
+  if (redirectRailwayDomain && hostHeader === RAILWAY_PUBLIC_HOSTNAME) {
     res.writeHead(301, { Location: `${SITE_URL}${req.url}` })
     res.end()
     return
