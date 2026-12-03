@@ -17,7 +17,21 @@ const port = process.env.PORT || 8080
 // Railway sets real env vars for the whole container regardless of the
 // VITE_ prefix, so this plain Node process can read it too at runtime.
 const API_URL = process.env.VITE_API_URL || 'http://localhost:4000/api'
-const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').replace(/\/$/, '')
+// Unlike the backend's ADMIN_URL/FRONTEND_URL, this one is NOT a
+// comma-separated multi-origin list — it's the single canonical address
+// used to build the sitemap, the apex→www redirect below, and (at build
+// time, via index.html's own %VITE_SITE_URL% substitution) the canonical/
+// og:url meta tags. Setting it to "a,b" by mistake (e.g. pairing it with
+// the raw *.up.railway.app URL the same way ADMIN_URL pairs two origins)
+// silently broke all three — new URL() on the joined string took its FIRST
+// scheme+host as SITE_HOSTNAME and left the rest dangling in the path,
+// which both disabled the apex redirect (APEX_HOSTNAME no longer matched
+// the real apex domain) and shipped an invalid canonical URL, which is
+// likely exactly why Search Console started reporting "Google eligió una
+// versión canónica diferente a la del usuario". Only the first
+// comma-separated value is ever used here, so a future repeat of that
+// mistake degrades gracefully instead of breaking all three again.
+const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').split(',')[0].trim().replace(/\/$/, '')
 // SITE_URL is the one canonical address (e.g. www.andaryshop.com.mx) — its
 // own bare/apex version (no "www.") is also wired up as a second Railway
 // custom domain so it loads over https too, but should always just forward
