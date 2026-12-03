@@ -238,6 +238,17 @@ export default function ProductCard({
         ? product.variants?.find((v) => v.size === effectiveSize && v.colorName === colorName && v.stock > 0)
         : (product.variants?.find((v) => v.colorName === colorName && v.stock > 0) ?? product.variants?.find((v) => v.stock > 0))
       if (!variant) return
+      // Same already-committed check the normal cart's own quick-add does
+      // below — otherwise tapping quick-add again for the same variant could
+      // push the draft past what's actually in stock, since each tap just
+      // appended its own quantity-1 line with no memory of the others.
+      const alreadyInDraft = orderEdit.items
+        .filter((i) => i.productId === product.id && i.size === variant.size && i.colorName === variant.colorName)
+        .reduce((sum, i) => sum + i.quantity, 0)
+      if (alreadyInDraft >= variant.stock) {
+        showToast(`Ya agregaste al pedido todo el stock disponible de "${product.name}" (${variant.size} · ${variant.colorName})`)
+        return
+      }
       orderEdit.addItem({
         productId: product.id,
         name: product.name,

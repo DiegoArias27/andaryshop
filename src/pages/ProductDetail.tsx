@@ -359,7 +359,7 @@ function ProductDetail({ slug }: { slug: string }) {
   function handleAddToOrder() {
     if (!product || !activeVariant || !orderEdit.token) return
     if (promptForChoice()) return
-    if (activeVariant.stock <= 0) return
+    if (activeVariant.stock <= 0 || remainingStock <= 0) return
     orderEdit.addItem({
       productId: product.id,
       name: product.name,
@@ -367,7 +367,7 @@ function ProductDetail({ slug }: { slug: string }) {
       colorName: activeVariant.color_name,
       image: colorThumb(product, activeVariant.color_name),
       unitPrice: parseFloat(product.price),
-      quantity: Math.max(1, Math.min(quantity, activeVariant.stock)),
+      quantity: Math.max(1, Math.min(quantity, remainingStock)),
       discountAmount: 0,
       isGift: false,
       isPreorder: false,
@@ -517,10 +517,14 @@ function ProductDetail({ slug }: { slug: string }) {
   // line outright (not additive) and the package builder tracks its own
   // picks separately, so neither needs this adjustment.
   const alreadyInCart =
-    !editItem && !editSelection && !buildingForThisProduct && !orderEdit.active && product && activeVariant
-      ? cartItems
-          .filter((i) => i.productId === product.id && i.size === activeVariant.size && i.colorName === activeVariant.color_name)
-          .reduce((sum, i) => sum + i.quantity, 0)
+    !editItem && !editSelection && !buildingForThisProduct && product && activeVariant
+      ? orderEdit.active
+        ? orderEdit.items
+            .filter((i) => i.productId === product.id && i.size === activeVariant.size && i.colorName === activeVariant.color_name)
+            .reduce((sum, i) => sum + i.quantity, 0)
+        : cartItems
+            .filter((i) => i.productId === product.id && i.size === activeVariant.size && i.colorName === activeVariant.color_name)
+            .reduce((sum, i) => sum + i.quantity, 0)
       : 0
   const remainingStock = activeVariant ? Math.max(0, activeVariant.stock - alreadyInCart) : 0
   const maxedInCart = !outOfStock && alreadyInCart > 0 && remainingStock <= 0
@@ -757,7 +761,7 @@ function ProductDetail({ slug }: { slug: string }) {
 
       <div className="detail-footer">
         {orderEdit.active ? (
-          <button className="btn btn--primary" onClick={handleAddToOrder} disabled={!activeVariant || activeVariant.stock <= 0}>
+          <button className="btn btn--primary" onClick={handleAddToOrder} disabled={!activeVariant || remainingStock <= 0}>
             Guardar cambios del pedido
           </button>
         ) : editSelection ? (
