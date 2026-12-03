@@ -6,11 +6,20 @@ import { CloseIcon } from '../icons'
  * guided tour, instead of asking them to pick a size up front. */
 export default function SizePreferenceModal() {
   const [dismissed, setDismissed] = useLocalStorage('andary-size-modal-dismissed', false)
+  // OnboardingTour auto-launches the moment this modal closes (it polls
+  // `andary-size-modal-dismissed`) UNLESS `andary-tour-seen` is already
+  // true — closing with the X/backdrop (declining both tutorial options)
+  // left that flag at its default `false`, so it auto-started the full
+  // "cómo comprar" tour anyway, as if "Ver tutorial de cómo comprar" had
+  // been tapped. Marking it seen here is what a plain dismiss should
+  // actually mean: no tutorial, full stop.
+  const [, setTourSeen] = useLocalStorage('andary-tour-seen', false)
 
   if (dismissed) return null
 
   function handleDismiss() {
     setDismissed(true)
+    setTourSeen(true)
   }
 
   function startTour(mode: 'full' | 'cotizador') {

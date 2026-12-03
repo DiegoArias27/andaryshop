@@ -652,6 +652,22 @@ export default function OnboardingTour() {
   useEffect(() => {
     const startedAt = Date.now()
     function check() {
+      // Same staleness problem as andary-size-modal-dismissed below, for the
+      // exact same reason — SizePreferenceModal's plain dismiss (X/backdrop,
+      // declining both tutorial options) writes this flag true directly
+      // through its OWN useLocalStorage instance, which this component's own
+      // `tourSeen` (read once, at its own earlier mount) never sees on its
+      // own. Left unhandled, `tourSeen` stayed stuck at its default `false`
+      // and the tour auto-started anyway (in 'full' mode, since
+      // andary-tour-mode was never set either) right after a plain dismiss —
+      // as if "Ver tutorial de cómo comprar" had been tapped. Syncing it here
+      // the moment it's noticed is what actually makes a plain dismiss mean
+      // "no tutorial", without needing a page reload the way the two real
+      // "start a tour" buttons do.
+      if (localStorage.getItem('andary-tour-seen') === 'true') {
+        setTourSeen(true)
+        return true
+      }
       // useLocalStorage JSON-serializes its value, so an un-dismissed modal
       // still writes the literal string "false" here on mount — a plain
       // truthy check on the raw string would treat that as "dismissed"
@@ -671,6 +687,7 @@ export default function OnboardingTour() {
       }
     }, 400)
     return () => window.clearInterval(interval)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const active = !tourSeen && ready
