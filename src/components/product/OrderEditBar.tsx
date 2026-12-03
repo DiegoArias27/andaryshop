@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useOrderEdit } from '../../hooks/useOrderEdit'
 import { useToast } from '../../hooks/useToast'
@@ -37,7 +38,7 @@ function groupItemsForThumbs(items: PublicOrderItem[]): ThumbGroup[] {
  * the app shell level (App.tsx), hidden only on /pedido/:token itself,
  * which already shows this same draft inline. */
 export default function OrderEditBar() {
-  const { active, orderId, items, saving, cancelEditing, save } = useOrderEdit()
+  const { active, orderId, items, saving, cancelEditing, save, openDrawer } = useOrderEdit()
   const { showToast } = useToast()
   const navigate = useNavigate()
   if (!active) return null
@@ -45,7 +46,8 @@ export default function OrderEditBar() {
   const thumbGroups = groupItemsForThumbs(items)
   const total = items.reduce((sum, item) => sum + Math.max(0, item.unitPrice - item.discountAmount) * item.quantity, 0)
 
-  async function handleSave() {
+  async function handleSave(e: MouseEvent) {
+    e.stopPropagation()
     const updated = await save()
     if (updated) {
       showToast('Cambios guardados')
@@ -56,7 +58,23 @@ export default function OrderEditBar() {
   }
 
   return (
-    <div className="package-picker">
+    // Tapping the bar itself (anywhere but the two explicit buttons below)
+    // opens OrderDraftDrawer — a cart-like view of the whole draft, with
+    // quantity/remove controls, instead of only being able to add one more
+    // product here and having to navigate back to /pedido/:token to change
+    // anything already in it.
+    <div
+      className="package-picker"
+      role="button"
+      tabIndex={0}
+      onClick={openDrawer}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          openDrawer()
+        }
+      }}
+    >
       {thumbGroups.length > 0 && (
         <div className="package-picker__thumbs">
           {thumbGroups.map((group, i) => (
@@ -89,7 +107,14 @@ export default function OrderEditBar() {
           <button type="button" className="build-progress-pill__done" onClick={handleSave} disabled={saving || items.length === 0}>
             {saving ? 'Guardando…' : 'Guardar cambios del pedido'}
           </button>
-          <button className="build-progress-pill__close" onClick={cancelEditing} aria-label="Cancelar edición del pedido">
+          <button
+            className="build-progress-pill__close"
+            onClick={(e) => {
+              e.stopPropagation()
+              cancelEditing()
+            }}
+            aria-label="Cancelar edición del pedido"
+          >
             <CloseIcon />
           </button>
         </div>

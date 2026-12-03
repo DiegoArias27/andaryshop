@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { Product, PublicOrder, PublicOrderItem } from '../api/types'
+import type { PublicOrder } from '../api/types'
 import Header from '../components/layout/Header'
 import GoogleSignInButton from '../components/account/GoogleSignInButton'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
 import { useLiveProducts } from '../hooks/useLiveProducts'
 import { useOrderEdit } from '../hooks/useOrderEdit'
 import { useToast } from '../hooks/useToast'
-import { variantStock } from '../utils/stock'
+import { liveStockForOrderItem } from '../utils/stock'
 import { BackIcon, CheckIcon, CloseIcon, CopyIcon, MinusIcon, PlusIcon, TrashIcon, WhatsappIcon } from '../components/icons'
 import { formatPrice } from '../utils/currency'
 
@@ -56,14 +56,6 @@ function stageLabel(order: PublicOrder): string {
 function stageHint(order: PublicOrder): string {
   if (order.status === 'cancelled' && order.cancelReason) return order.cancelReason
   return STAGE_HINTS[displayStage(order)]
-}
-
-// null = can't tell (no productId/size/colorName on this line, or the
-// product list hasn't loaded yet) — never flagged as a problem in that
-// case, same "don't guess" rule Cart.tsx's own stock checks already follow.
-function liveStockFor(products: Product[], item: PublicOrderItem): number | null {
-  if (item.productId == null || !item.size || !item.colorName) return null
-  return variantStock(products, item.productId, item.size, item.colorName)
 }
 
 function formatDate(iso: string) {
@@ -192,7 +184,7 @@ export default function OrderStatus() {
               {order.status === 'pending' &&
                 !editingThisOrder &&
                 order.items.some((item) => {
-                  const live = liveStockFor(liveProducts, item)
+                  const live = liveStockForOrderItem(liveProducts, item)
                   return live != null && live < item.quantity
                 }) && (
                   <>
@@ -232,7 +224,7 @@ export default function OrderStatus() {
                     // the product later selling out elsewhere says nothing
                     // about THIS order's own copy of it.
                     const checkStock = order.status === 'pending' || order.status === 'cancelled'
-                    const live = checkStock ? liveStockFor(liveProducts, item) : null
+                    const live = checkStock ? liveStockForOrderItem(liveProducts, item) : null
                     const short = live != null && live < item.quantity
                     return (
                       <li key={i} className="order-status__item">
@@ -292,7 +284,7 @@ export default function OrderStatus() {
               <div className="order-status__edit">
                 <ul className="order-status__items">
                   {orderEdit.items.map((item, i) => {
-                    const live = liveStockFor(liveProducts, item)
+                    const live = liveStockForOrderItem(liveProducts, item)
                     const short = live != null && live < item.quantity
                     const max = live != null ? Math.max(0, live) : undefined
                     return (

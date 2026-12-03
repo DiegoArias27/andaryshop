@@ -9,6 +9,7 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<PublicOrderItem[]>([])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   function startEditing(newToken: string, newOrderId: number, newItems: PublicOrderItem[]) {
     setToken(newToken)
@@ -22,6 +23,7 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
     setOrderId(null)
     setItems([])
     setError(null)
+    setDrawerOpen(false)
   }
 
   function removeItem(index: number) {
@@ -72,7 +74,23 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
 
   return (
     <OrderEditContext.Provider
-      value={{ active: !!token, orderId, token, items, startEditing, cancelEditing, removeItem, updateQuantity, addItem, saving, error, save }}
+      value={{
+        active: !!token,
+        orderId,
+        token,
+        items,
+        startEditing,
+        cancelEditing,
+        removeItem,
+        updateQuantity,
+        addItem,
+        saving,
+        error,
+        save,
+        drawerOpen,
+        openDrawer: () => setDrawerOpen(true),
+        closeDrawer: () => setDrawerOpen(false),
+      }}
     >
       {children}
     </OrderEditContext.Provider>

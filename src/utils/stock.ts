@@ -1,4 +1,4 @@
-import type { Product } from '../api/types'
+import type { PublicOrderItem, Product } from '../api/types'
 
 export function totalStock(product: Product): number {
   return product.variants.reduce((sum, v) => sum + v.stock, 0)
@@ -11,4 +11,13 @@ export function variantStock(products: Product[], productId: number, size: strin
   if (!product) return null
   const variant = product.variants.find((v) => v.size === size && v.color_name === colorName)
   return variant ? variant.stock : null
+}
+
+/** Same lookup, for an order draft/line item instead of a cart line — used
+ * by OrderStatus.tsx's inline editor and OrderDraftDrawer so a self-service
+ * order edit always checks against the same real stock the rest of the
+ * site does. */
+export function liveStockForOrderItem(products: Product[], item: PublicOrderItem): number | null {
+  if (item.productId == null || item.size == null || item.colorName == null) return null
+  return variantStock(products, item.productId, item.size, item.colorName)
 }

@@ -26,6 +26,13 @@ export interface OrderEditContextValue {
    * on success (and ends the edit session) or null on failure (session
    * stays open, `error` is set). */
   save: () => Promise<PublicOrder | null>
+  /** The cart-like drawer (OrderDraftDrawer) that lets the customer review
+   * and modify every draft line from anywhere — the catalog, a product
+   * page, wherever — instead of only from OrderStatus.tsx itself. Mirrors
+   * CartContext's own drawerOpen/closeDrawer. */
+  drawerOpen: boolean
+  openDrawer: () => void
+  closeDrawer: () => void
 }
 
 export const OrderEditContext = createContext<OrderEditContextValue | null>(null)

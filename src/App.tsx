@@ -21,6 +21,7 @@ import CartDrawer from './components/cart/CartDrawer'
 import CotizadorBubble from './components/product/CotizadorBubble'
 import PackagePickerBar from './components/product/PackagePickerBar'
 import OrderEditBar from './components/product/OrderEditBar'
+import OrderDraftDrawer from './components/product/OrderDraftDrawer'
 import OnboardingTour from './components/tour/OnboardingTour'
 import { useOrderEdit } from './hooks/useOrderEdit'
 import Catalog from './pages/Catalog'
@@ -72,6 +73,7 @@ function Layout() {
       <CartBubble />
       <CotizadorBubble />
       <CartDrawer />
+      {!hidePackagePicker && <OrderDraftDrawer />}
       {!hidePackagePicker && !orderEditActive && <PackagePickerBar />}
       {!hidePackagePicker && <OrderEditBar />}
       {!hideBottomNav && <BottomNav />}
