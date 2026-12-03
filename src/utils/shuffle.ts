@@ -21,3 +21,14 @@ function weightFor(id: number): number {
 export function shuffleStable<T extends { id: number }>(items: T[]): T[] {
   return [...items].sort((a, b) => weightFor(a.id) - weightFor(b.id))
 }
+
+/** Same stable shuffle, but every "Nuevo modelo" product (is_new) floats to
+ * the front of the list — randomized among themselves — with the rest of
+ * the catalog, also shuffled, following after. Used everywhere a product
+ * grid is shown (full catalog, a category, a package's product picker) so
+ * this week's new arrivals are the first thing a shopper sees. */
+export function shuffleNewFirst<T extends { id: number; is_new: number | boolean }>(items: T[]): T[] {
+  const isNew = items.filter((p) => !!p.is_new)
+  const rest = items.filter((p) => !p.is_new)
+  return [...shuffleStable(isNew), ...shuffleStable(rest)]
+}
