@@ -17,21 +17,40 @@ const port = process.env.PORT || 8080
 // Railway sets real env vars for the whole container regardless of the
 // VITE_ prefix, so this plain Node process can read it too at runtime.
 const API_URL = process.env.VITE_API_URL || 'http://localhost:4000/api'
-// Unlike the backend's ADMIN_URL/FRONTEND_URL, this one is NOT a
-// comma-separated multi-origin list — it's the single canonical address
-// used to build the sitemap, the apex→www redirect below, and (at build
-// time, via index.html's own %VITE_SITE_URL% substitution) the canonical/
-// og:url meta tags. Setting it to "a,b" by mistake (e.g. pairing it with
-// the raw *.up.railway.app URL the same way ADMIN_URL pairs two origins)
-// silently broke all three — new URL() on the joined string took its FIRST
-// scheme+host as SITE_HOSTNAME and left the rest dangling in the path,
-// which both disabled the apex redirect (APEX_HOSTNAME no longer matched
-// the real apex domain) and shipped an invalid canonical URL, which is
-// likely exactly why Search Console started reporting "Google eligió una
-// versión canónica diferente a la del usuario". Only the first
-// comma-separated value is ever used here, so a future repeat of that
-// mistake degrades gracefully instead of breaking all three again.
-const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').split(',')[0].trim().replace(/\/$/, '')
+// This service's own default Railway-assigned address — hardcoded rather
+// than read from process.env.RAILWAY_PUBLIC_DOMAIN, because that var turned
+// out NOT to reliably hold this (it can resolve to whichever domain Railway
+// treats as "primary" once a custom domain is attached — i.e. the REAL
+// domain, not this one — which briefly made the redirect below fire for the
+// real domain instead of this one, sending real visitors INTO Railway's
+// address instead of away from it).
+const RAILWAY_PUBLIC_HOSTNAME = 'andaryshop.up.railway.app'
+// Unlike the backend's ADMIN_URL/FRONTEND_URL, this one is NOT meant to be
+// a comma-separated multi-origin list — it's the single canonical address
+// used to build the sitemap, both redirects below, and (at build time, via
+// index.html's own %VITE_SITE_URL% substitution) the canonical/og:url meta
+// tags. It was set to "a,b" by mistake once already (pairing this service's
+// own Railway URL with the real domain, same pattern that DOES apply to
+// ADMIN_URL) — naively taking the first comma-separated value then picked
+// the Railway URL itself as "the real site" whenever that mistake put it
+// first, which is exactly what caused the loop above. Explicitly skipping
+// whichever segment IS this service's own Railway domain is correct
+// regardless of which order the two ever end up in.
+function pickSiteUrl(raw) {
+  const candidates = raw
+    .split(',')
+    .map((v) => v.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+  const real = candidates.find((v) => {
+    try {
+      return new URL(v).hostname.toLowerCase() !== RAILWAY_PUBLIC_HOSTNAME
+    } catch {
+      return false
+    }
+  })
+  return real ?? candidates[0] ?? 'http://localhost:4173'
+}
+const SITE_URL = pickSiteUrl(process.env.VITE_SITE_URL || 'http://localhost:4173')
 // SITE_URL is the one canonical address (e.g. www.andaryshop.com.mx) — its
 // own bare/apex version (no "www.") is also wired up as a second Railway
 // custom domain so it loads over https too, but should always just forward
@@ -41,15 +60,6 @@ const SITE_URL = (process.env.VITE_SITE_URL || 'http://localhost:4173').split(',
 // "www." host at all (local dev, or a site that never had this split).
 const SITE_HOSTNAME = new URL(SITE_URL).hostname
 const APEX_HOSTNAME = SITE_HOSTNAME.startsWith('www.') ? SITE_HOSTNAME.slice(4) : null
-// Railway injects this automatically for a service with a public domain —
-// the exact *.up.railway.app address this very deploy is reachable at.
-// Falls back to the address actually in use in case it's ever unset (e.g.
-// no public domain configured). Only ever redirected when
-// redirectRailwayDomain (below) is on — unlike the apex redirect above,
-// this one can be flipped off instantly from Configuración, since a
-// visitor should still be able to reach the site here if the real domain's
-// DNS/certificate ever breaks (see refreshRedirectSetting).
-const RAILWAY_PUBLIC_HOSTNAME = (process.env.RAILWAY_PUBLIC_DOMAIN || 'andaryshop.up.railway.app').toLowerCase()
 
 const serve = sirv('dist', {
   single: true,
