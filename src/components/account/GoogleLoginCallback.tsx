@@ -15,7 +15,18 @@ export default function GoogleLoginCallback() {
     const params = new URLSearchParams(window.location.search)
     const token = params.get('googleLoginToken')
     const hadError = params.get('googleLoginError')
-    if (!token && !hadError) return
+
+    if (!token && !hadError) {
+      // Landed on the real returnPath page after the error branch below
+      // sent us here — show the toast now that we're actually on it, and
+      // tidy the URL (plain replaceState is fine here, we're not trying to
+      // change pages anymore).
+      if (params.get('googleLoginFailed')) {
+        showToast('No se pudo iniciar sesión con Google')
+        window.history.replaceState(null, '', window.location.pathname)
+      }
+      return
+    }
 
     const returnPath = sessionStorage.getItem(GOOGLE_RETURN_PATH_KEY) || '/'
     sessionStorage.removeItem(GOOGLE_RETURN_PATH_KEY)
@@ -32,8 +43,12 @@ export default function GoogleLoginCallback() {
       return
     }
 
-    showToast('No se pudo iniciar sesión con Google')
-    window.history.replaceState(null, '', returnPath)
+    // Also a real navigation, not just history.replaceState() — a plain
+    // replaceState only changes what the address bar shows, it doesn't
+    // make the SPA's router actually render returnPath, so the app would
+    // keep showing whatever "/" rendered while the URL bar says otherwise.
+    const separator = returnPath.includes('?') ? '&' : '?'
+    window.location.href = `${returnPath}${separator}googleLoginFailed=1`
   }, [showToast])
 
   return null
