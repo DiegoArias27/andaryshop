@@ -57,8 +57,11 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let res: Response
   try {
     res = await fetch(`${API_URL}${path}`, { ...options, headers })
-  } catch {
-    throw new Error('No hay conexión a internet. Revisa tu conexión e intenta de nuevo.')
+  } catch (networkErr) {
+    // TEMP DEBUG — appending real failure detail to diagnose the
+    // Google-login-doesn't-persist issue; revert to the plain message after.
+    const detail = networkErr instanceof Error ? `${networkErr.name}: ${networkErr.message}` : String(networkErr)
+    throw new Error(`No hay conexión a internet. Revisa tu conexión e intenta de nuevo. [DEBUG ${detail} | url=${API_URL}${path}]`)
   }
 
   if (!res.ok) {
