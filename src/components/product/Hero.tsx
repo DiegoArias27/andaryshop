@@ -28,6 +28,12 @@ interface DisplaySlide {
   image_zoom?: number | null
   /** See scrimGradient() in utils/bannerLayout.ts. */
   scrim_opacity?: number | null
+  /** Per-mobile overrides of the three fields above — null falls back to
+   * the shared value, same as image_url_mobile falls back to image_url. */
+  image_focus_x_mobile?: number | null
+  image_focus_y_mobile?: number | null
+  image_zoom_mobile?: number | null
+  scrim_opacity_mobile?: number | null
 }
 
 const fallbackSlide: DisplaySlide = {
@@ -84,17 +90,22 @@ export default function Hero() {
 
   const layout = slide.layout_json && slide.layout_json.length > 0 ? slide.layout_json : null
   const effectiveImageUrl = device === 'mobile' && slide.image_url_mobile ? slide.image_url_mobile : slide.image_url
+  const onMobile = device === 'mobile'
+  const effectiveFocusX = onMobile && slide.image_focus_x_mobile != null ? slide.image_focus_x_mobile : slide.image_focus_x
+  const effectiveFocusY = onMobile && slide.image_focus_y_mobile != null ? slide.image_focus_y_mobile : slide.image_focus_y
+  const effectiveZoom = onMobile && slide.image_zoom_mobile != null ? slide.image_zoom_mobile : slide.image_zoom
+  const effectiveScrim = onMobile && slide.scrim_opacity_mobile != null ? slide.scrim_opacity_mobile : slide.scrim_opacity
 
   return (
     <section
       className={`hero-banner ${layout ? 'hero-banner--custom-layout' : ''}`}
       style={{
         backgroundImage: `url(${effectiveImageUrl})`,
-        backgroundPosition: `${slide.image_focus_x ?? 50}% ${slide.image_focus_y ?? 50}%`,
-        backgroundSize: backgroundSizeFor(slide.image_zoom),
+        backgroundPosition: `${effectiveFocusX ?? 50}% ${effectiveFocusY ?? 50}%`,
+        backgroundSize: backgroundSizeFor(effectiveZoom),
       }}
     >
-      <div className="hero-banner__scrim" style={{ background: scrimGradient('hero', slide.scrim_opacity) }} />
+      <div className="hero-banner__scrim" style={{ background: scrimGradient('hero', effectiveScrim) }} />
       {layout ? (
         <BannerLayoutElements layout={layout} />
       ) : (

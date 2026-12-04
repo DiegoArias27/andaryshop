@@ -16,6 +16,7 @@ function layoutButtonHref(el: BannerElement): string {
   if (el.linkType === 'collection' && el.collectionSlug) return `#collection-${el.collectionSlug}`
   if (el.linkType === 'category' && el.categorySlug) return `/?categoria=${el.categorySlug}`
   if (el.linkType === 'packages') return '/?paquetes=1'
+  if (el.linkType === 'cotizador') return '/cotizador'
   return '#catalogo'
 }
 
@@ -63,6 +64,11 @@ export default function BannerLayoutElements({
     if (el.linkType === 'packages') {
       e.preventDefault()
       navigate('/?paquetes=1')
+      return
+    }
+    if (el.linkType === 'cotizador') {
+      e.preventDefault()
+      navigate('/cotizador')
       return
     }
     if (el.linkType === 'url' && el.url) return

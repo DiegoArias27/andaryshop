@@ -54,6 +54,7 @@ export default function OrderDraftDrawer() {
       className={`cart-drawer-overlay ${orderEdit.drawerOpen ? 'cart-drawer-overlay--open' : ''}`}
       onClick={orderEdit.closeDrawer}
       aria-hidden={!orderEdit.drawerOpen}
+      data-no-pull-refresh
     >
       <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="cart-drawer__header">

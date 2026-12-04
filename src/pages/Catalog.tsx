@@ -745,7 +745,11 @@ function PromoBanner({
   defaults?: typeof HOME_PROMO_DEFAULTS
 }) {
   const bannerDevice = useBannerDevice()
-  const bgImage = (bannerDevice === 'mobile' && banner?.image_url_mobile) || banner?.image_url || fallbackImage
+  const onMobile = bannerDevice === 'mobile'
+  const bgImage = (onMobile && banner?.image_url_mobile) || banner?.image_url || fallbackImage
+  const effectiveZoom = onMobile && banner?.image_zoom_mobile != null ? banner.image_zoom_mobile : banner?.image_zoom
+  const effectiveFocusX = onMobile && banner?.image_focus_x_mobile != null ? banner.image_focus_x_mobile : banner?.image_focus_x
+  const effectiveFocusY = onMobile && banner?.image_focus_y_mobile != null ? banner.image_focus_y_mobile : banner?.image_focus_y
   // Only the admin's own uploaded photo (not the auto-derived product photo
   // fallback) has a meaningful position/zoom to apply.
   const style: CSSProperties | undefined = bgImage
@@ -753,8 +757,8 @@ function PromoBanner({
         backgroundImage: `url(${bgImage})`,
         ...(banner?.image_url
           ? {
-              backgroundSize: backgroundSizeFor(banner.image_zoom) ?? 'cover',
-              backgroundPosition: `${banner.image_focus_x}% ${banner.image_focus_y}%`,
+              backgroundSize: backgroundSizeFor(effectiveZoom) ?? 'cover',
+              backgroundPosition: `${effectiveFocusX}% ${effectiveFocusY}%`,
             }
           : null),
       }
@@ -767,12 +771,13 @@ function PromoBanner({
   const badgeText = banner?.badge_text || defaults?.badgeText
   const ctaText = banner?.cta_text || defaults?.ctaText
   const ctaLink = banner?.cta_link || defaults?.ctaLink
+  const effectiveScrim = onMobile && banner?.scrim_opacity_mobile != null ? banner.scrim_opacity_mobile : banner?.scrim_opacity
 
   if (!layout && !title && !subtitle && !ctaText && !badgeText) return null
 
   return (
     <section className={`package-promo ${layout ? 'package-promo--custom-layout' : ''}`} style={style}>
-      <div className="package-promo__scrim" style={{ background: scrimGradient('promo', banner?.scrim_opacity) }} />
+      <div className="package-promo__scrim" style={{ background: scrimGradient('promo', effectiveScrim) }} />
       {layout ? (
         <BannerLayoutElements layout={layout} titleTag="h2" />
       ) : (

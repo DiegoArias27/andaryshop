@@ -12,6 +12,7 @@ import { ToastProvider } from './context/ToastContext'
 import AccountSync from './components/account/AccountSync'
 import BottomNav from './components/layout/BottomNav'
 import Footer from './components/layout/Footer'
+import PullToRefresh from './components/layout/PullToRefresh'
 import ScrollToTopButton from './components/layout/ScrollToTopButton'
 import ScrollToTopOnNavigate from './components/layout/ScrollToTopOnNavigate'
 import Snowfall from './components/layout/Snowfall'
@@ -50,6 +51,7 @@ function Layout() {
 
   return (
     <div className="app-shell">
+      <PullToRefresh />
       <Snowfall />
       <SantaSleigh />
       <ScrollToTopOnNavigate />

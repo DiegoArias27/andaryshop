@@ -34,7 +34,7 @@ export default function SizePreferenceModal() {
   }
 
   return (
-    <div className="size-modal-overlay" onClick={handleDismiss}>
+    <div className="size-modal-overlay" onClick={handleDismiss} data-no-pull-refresh>
       <div className="size-modal" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="size-modal__close" onClick={handleDismiss} aria-label="Cerrar">
           <CloseIcon />

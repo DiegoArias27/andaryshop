@@ -261,7 +261,7 @@ export interface BannerElement {
   /** 0-100, default 100 (fully opaque) when unset — see admin/src/api/types.ts. */
   opacity?: number
   align?: 'left' | 'center'
-  linkType?: 'catalog' | 'collection' | 'category' | 'packages' | 'url'
+  linkType?: 'catalog' | 'collection' | 'category' | 'packages' | 'cotizador' | 'url'
   collectionSlug?: string | null
   categorySlug?: string | null
   url?: string | null
@@ -338,6 +338,13 @@ export interface Banner {
   /** Optional separate photo shown only below the tablet breakpoint — see
    * admin/src/api/types.ts for the full doc. NULL falls back to image_url. */
   image_url_mobile: string | null
+  /** Per-mobile overrides of image_focus_x/y, image_zoom and scrim_opacity
+   * above — NULL in each falls back to that same shared value, same as
+   * image_url_mobile falls back to image_url. */
+  image_focus_x_mobile: number | null
+  image_focus_y_mobile: number | null
+  image_zoom_mobile: number | null
+  scrim_opacity_mobile: number | null
 }
 
 /** One slot in a page's own curated section order — 'home' mixes

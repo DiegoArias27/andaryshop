@@ -241,6 +241,7 @@ export default function CartDrawer() {
       className={`cart-drawer-overlay ${drawerOpen ? 'cart-drawer-overlay--open' : ''}`}
       onClick={closeDrawer}
       aria-hidden={!drawerOpen}
+      data-no-pull-refresh
     >
       <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="cart-drawer__header">

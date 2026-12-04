@@ -107,6 +107,51 @@ body {
   min-height: 100dvh;
 }
 
+/* Custom pull-to-refresh indicator — see components/layout/PullToRefresh.tsx
+   for why this exists instead of the native gesture. Height is driven
+   inline per the current pull distance; this just styles its contents. */
+.pull-to-refresh {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  overflow: hidden;
+  background: var(--white);
+  border-bottom: 1px solid rgba(var(--black-rgb), 0.08);
+  transition: height 0.15s ease-out;
+  pointer-events: none;
+}
+
+.pull-to-refresh__spinner {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--black-rgb), 0.15);
+  border-top-color: var(--red);
+}
+
+.pull-to-refresh__spinner--spin {
+  animation: pull-to-refresh-spin 0.7s linear infinite;
+}
+
+@keyframes pull-to-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.pull-to-refresh__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gray-600);
+}
+
 h1,
 h2,
 h3 {

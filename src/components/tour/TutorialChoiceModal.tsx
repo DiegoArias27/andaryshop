@@ -16,7 +16,7 @@ function startTour(mode: 'full' | 'cotizador') {
  * first-visit-only Cotizador promo copy around them. */
 export default function TutorialChoiceModal({ onClose }: { onClose: () => void }) {
   return (
-    <div className="size-modal-overlay" onClick={onClose}>
+    <div className="size-modal-overlay" onClick={onClose} data-no-pull-refresh>
       <div className="size-modal" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="size-modal__close" onClick={onClose} aria-label="Cerrar">
           <CloseIcon />

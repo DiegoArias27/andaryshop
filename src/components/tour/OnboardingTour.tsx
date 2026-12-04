@@ -1053,7 +1053,7 @@ export default function OnboardingTour() {
   const holeBottom = rect ? rect.bottom + SPOTLIGHT_PADDING : 0
 
   return (
-    <div className="tour-overlay" role="dialog" aria-live="polite">
+    <div className="tour-overlay" role="dialog" aria-live="polite" data-no-pull-refresh>
       {step.blocking !== false &&
         (rect ? (
           <>
