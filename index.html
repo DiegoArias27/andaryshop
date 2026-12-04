@@ -5,6 +5,17 @@
     <meta name="google" content="notranslate" />
     <link rel="icon" type="image/jpeg" href="/favicon.jpg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Lets "Agregar a pantalla de inicio" install the shop as a real
+         standalone app (own icon, no browser address bar) instead of a
+         plain bookmark — on iOS specifically, Safari has historically
+         relied on these apple-mobile-web-app-* tags for that distinction
+         more than the W3C manifest below. -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#0d0d0d" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Andary Shop" />
+    <link rel="apple-touch-icon" href="/favicon.jpg" />
     <meta
       name="description"
       content="ANDARY SHOP — ropa urbana streetwear: playeras, sudaderas y más, con envío a todo México."
