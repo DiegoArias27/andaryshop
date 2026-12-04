@@ -1,7 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { useCustomerAuth } from '../../hooks/useCustomerAuth'
-import logo from '../../assets/AndaryShop.jpg'
 import { AccountIcon, BackIcon, HeartIcon } from '../icons'
+
+// Navideño swap (Dec 2026) — original is assets/AndaryShop.jpg, unused, for
+// whenever this gets reverted after the holidays.
+const logo = '/favicon-navideno.jpg'
 
 interface HeaderProps {
   variant?: 'home' | 'detail'
