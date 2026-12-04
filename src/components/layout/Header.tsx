@@ -4,7 +4,7 @@ import { AccountIcon, BackIcon, HeartIcon } from '../icons'
 
 // Navideño swap (Dec 2026) — original is assets/AndaryShop.jpg, unused, for
 // whenever this gets reverted after the holidays.
-const logo = '/favicon-navideno.jpg'
+const logo = '/favicon-navideno.png'
 
 interface HeaderProps {
   variant?: 'home' | 'detail'
