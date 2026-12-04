@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import GoogleSignInButton from '../components/account/GoogleSignInButton'
 import { api } from '../api/client'
+import { compareSizes } from '../utils/sizes'
 import type { Category, PublicOrder } from '../api/types'
 import { formatPrice } from '../utils/currency'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
@@ -177,7 +178,7 @@ function SizePreferenceSection() {
           for (const v of p.variants) set.add(v.size)
         }
         const result: Record<string, string[]> = {}
-        for (const [slug, sizes] of Object.entries(seen)) result[slug] = [...sizes].sort()
+        for (const [slug, sizes] of Object.entries(seen)) result[slug] = [...sizes].sort(compareSizes)
         setSizesByCategory(result)
       })
       .catch(() => setSizesByCategory({}))

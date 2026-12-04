@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
+import { compareSizes } from '../utils/sizes'
 import type {
   Banner,
   Category,
@@ -1261,7 +1262,7 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
       byCategory.set(p.category_slug, entry)
     }
     return [...byCategory.values()]
-      .map((g) => ({ label: g.label, slug: g.slug, options: [...g.sizes].sort() }))
+      .map((g) => ({ label: g.label, slug: g.slug, options: [...g.sizes].sort(compareSizes) }))
       .sort((a, b) => a.label.localeCompare(b.label))
   }, [products])
 
