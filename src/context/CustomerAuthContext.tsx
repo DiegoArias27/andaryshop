@@ -25,14 +25,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         try {
           const data = await api.getCurrentCustomer()
           if (!cancelled) setCustomer(data.customer)
-        } catch (retryErr) {
-          if (cancelled) return
-          localStorage.removeItem(CUSTOMER_TOKEN_KEY)
-          // TEMP DEBUG — remove once the Google-login-doesn't-persist issue
-          // is confirmed fixed. alert() instead of a toast so it's
-          // impossible to miss/dismiss accidentally on a phone with no dev
-          // tools handy.
-          window.alert('DEBUG getCurrentCustomer falló (2 intentos): ' + (retryErr instanceof Error ? retryErr.message : String(retryErr)))
+        } catch {
+          if (!cancelled) localStorage.removeItem(CUSTOMER_TOKEN_KEY)
         }
       } finally {
         if (!cancelled) setLoading(false)
