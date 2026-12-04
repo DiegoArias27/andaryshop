@@ -11,7 +11,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     api
       .getCurrentCustomer()
       .then((data) => setCustomer(data.customer))
-      .catch(() => localStorage.removeItem(CUSTOMER_TOKEN_KEY))
+      .catch((err) => {
+        localStorage.removeItem(CUSTOMER_TOKEN_KEY)
+        // TEMP DEBUG — remove once the Google-login-doesn't-persist issue
+        // is diagnosed. alert() instead of a toast so it's impossible to
+        // miss/dismiss accidentally on a phone with no dev tools handy.
+        window.alert('DEBUG getCurrentCustomer falló: ' + (err instanceof Error ? err.message : String(err)))
+      })
       .finally(() => setLoading(false))
   }, [])
 
