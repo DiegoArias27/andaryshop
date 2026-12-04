@@ -46,7 +46,7 @@ function resolveAutoSize(filterSize: string | null, product: Product, sizeByCate
   return product.category_slug ? (sizeByCategory[product.category_slug] ?? null) : null
 }
 
-const SECTION_PREVIEW_CAP = 11
+const SECTION_PREVIEW_CAP = 12
 
 /** How many cards a "Ver más" grid shows, persisted in sessionStorage under
  * `key` instead of plain useState — ProductsSection fully remounts on a
