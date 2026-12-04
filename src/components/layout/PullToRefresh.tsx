@@ -9,19 +9,41 @@ const MAX_PULL = 110
 // rubber-band feel as iOS's own pull-to-refresh.
 const RESISTANCE = 0.5
 
+/** True if `el` (or an ancestor, up to body) is itself a scroll container
+ * with real overflow — e.g. a filter dropdown's own scrollable checkbox
+ * list. Scrolling one of those while the PAGE happens to be at scrollY 0
+ * (every dropdown here opens near the top of the page) isn't a pull-to-
+ * refresh gesture — it's just that panel's own native scroll, which never
+ * calls preventDefault on its own, so without this check it would get
+ * hijacked into showing the reload spinner instead of scrolling. */
+function hasScrollableAncestor(el: Element | null): boolean {
+  let node: Element | null = el
+  while (node && node !== document.body) {
+    if (node instanceof HTMLElement) {
+      const overflowY = getComputedStyle(node).overflowY
+      if ((overflowY === 'auto' || overflowY === 'scroll') && node.scrollHeight > node.clientHeight + 1) return true
+    }
+    node = node.parentElement
+  }
+  return false
+}
+
 /** A custom "pull down at the top to reload the page" gesture — the native
  * one is disabled site-wide (see html/body's overscroll-behavior-y: none in
  * index.css, needed to stop iOS's bounce from flashing the wrong background
  * color at the edges), so without this there was no way to reload short of
  * the browser's own chrome. Only arms when a touch starts at the very top
- * of the page (window.scrollY === 0) and isn't inside something that
- * already uses touch gestures itself (an open drawer/modal, a pinch-zoomed
- * product photo, etc. — see data-no-pull-refresh and the e.defaultPrevented
- * check, which catches PinchZoomImage without needing it to opt out itself,
- * since its own touchmove handler runs first and we just defer to it). */
+ * of the page (window.scrollY === 0), isn't inside its own scroll container
+ * or something tagged data-no-pull-refresh (a drawer/modal with its own
+ * touch gestures), and moves mostly downward rather than sideways (so
+ * swiping a horizontal pill row near the top doesn't get mistaken for a
+ * pull). Also defers to e.defaultPrevented, which catches a gesture like
+ * PinchZoomImage's own pan without needing it to opt out itself, since its
+ * touchmove handler runs first and we just back off. */
 export default function PullToRefresh() {
   const [pull, setPull] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const startX = useRef<number | null>(null)
   const startY = useRef<number | null>(null)
   const tracking = useRef(false)
   const pullRef = useRef(0)
@@ -29,6 +51,7 @@ export default function PullToRefresh() {
   useEffect(() => {
     function reset() {
       tracking.current = false
+      startX.current = null
       startY.current = null
       pullRef.current = 0
       setPull(0)
@@ -38,18 +61,27 @@ export default function PullToRefresh() {
       if (refreshing || e.touches.length !== 1 || window.scrollY > 0) return
       const target = e.target as Element | null
       if (target?.closest('[data-no-pull-refresh]')) return
+      if (hasScrollableAncestor(target)) return
+      startX.current = e.touches[0].clientX
       startY.current = e.touches[0].clientY
       tracking.current = true
     }
 
     function onTouchMove(e: TouchEvent) {
-      if (!tracking.current || startY.current == null) return
+      if (!tracking.current || startY.current == null || startX.current == null) return
       if (e.touches.length !== 1 || window.scrollY > 0) {
         reset()
         return
       }
-      const delta = e.touches[0].clientY - startY.current
-      if (delta <= 0) {
+      const deltaX = e.touches[0].clientX - startX.current
+      const deltaY = e.touches[0].clientY - startY.current
+      // A mostly-sideways drag (a pill row, a carousel) isn't a pull —
+      // back off and let it scroll/swipe normally instead of fighting it.
+      if (Math.abs(deltaX) > Math.abs(deltaY)) {
+        reset()
+        return
+      }
+      if (deltaY <= 0) {
         pullRef.current = 0
         setPull(0)
         return
@@ -61,7 +93,7 @@ export default function PullToRefresh() {
         return
       }
       e.preventDefault()
-      const next = Math.min(MAX_PULL, delta * RESISTANCE)
+      const next = Math.min(MAX_PULL, deltaY * RESISTANCE)
       pullRef.current = next
       setPull(next)
     }
@@ -69,6 +101,7 @@ export default function PullToRefresh() {
     function onTouchEnd() {
       if (!tracking.current) return
       tracking.current = false
+      startX.current = null
       startY.current = null
       if (pullRef.current >= PULL_THRESHOLD) {
         setRefreshing(true)

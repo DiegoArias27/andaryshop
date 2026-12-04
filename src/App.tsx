@@ -10,6 +10,7 @@ import { QuotesProvider } from './context/QuotesContext'
 import { CatalogFiltersProvider } from './context/CatalogFiltersContext'
 import { ToastProvider } from './context/ToastContext'
 import AccountSync from './components/account/AccountSync'
+import GoogleLoginCallback from './components/account/GoogleLoginCallback'
 import BottomNav from './components/layout/BottomNav'
 import Footer from './components/layout/Footer'
 import PullToRefresh from './components/layout/PullToRefresh'
@@ -52,6 +53,7 @@ function Layout() {
   return (
     <div className="app-shell">
       <PullToRefresh />
+      <GoogleLoginCallback />
       <Snowfall />
       <SantaSleigh />
       <ScrollToTopOnNavigate />

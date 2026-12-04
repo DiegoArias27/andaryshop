@@ -13,7 +13,6 @@ export interface Customer {
 export interface CustomerAuthContextValue {
   customer: Customer | null
   loading: boolean
-  loginWithGoogle: (idToken: string) => Promise<void>
   logout: () => void
 }
 

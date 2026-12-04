@@ -43,7 +43,7 @@ export default function FilterMenu({ label, options, groups, selected, onToggle 
         {selected.length > 0 && <span className="filter-btn__badge">{selected.length}</span>}
       </button>
       {open && (
-        <div className="filter-menu__panel">
+        <div className="filter-menu__panel" data-no-pull-refresh>
           {hasGroups
             ? groups!.map((group) => (
                 <div key={group.label} className="filter-menu__group">

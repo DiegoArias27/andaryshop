@@ -162,11 +162,6 @@ export const api = {
     }[]
   ) => request<PublicOrder>(`/orders/public/${token}/items`, { method: 'PATCH', body: JSON.stringify({ items }) }),
 
-  loginCustomerWithGoogle: (idToken: string) =>
-    request<{ token: string; customer: Customer }>('/customers/google', {
-      method: 'POST',
-      body: JSON.stringify({ idToken }),
-    }),
   getCurrentCustomer: () => request<{ customer: Customer }>('/customers/me'),
 
   getCustomerData: () =>
@@ -201,4 +196,4 @@ export const api = {
     }),
 }
 
-export { CUSTOMER_TOKEN_KEY }
+export { CUSTOMER_TOKEN_KEY, API_URL }

@@ -2139,7 +2139,14 @@ a.hero-banner__layout-el {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  /* auto-fit (not auto-fill) collapses empty trailing columns instead of
+     reserving card-shaped blank tracks for them — with auto-fill, 11 items
+     (SECTION_PREVIEW_CAP in Catalog.tsx) wrapping into a row of, say, 7
+     left a highly visible empty gap for the other 3 phantom columns before
+     "Ver más", which then looked like it "loaded into" that same gap once
+     the next batch filled it. auto-fit instead lets the last row's real
+     items stretch to fill the width, no gap at all. */
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 22px;
 }
 
@@ -2167,7 +2174,7 @@ a.hero-banner__layout-el {
   }
 
   .product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     gap: 30px;
   }
 }
@@ -2181,7 +2188,7 @@ a.hero-banner__layout-el {
   }
 
   .product-grid {
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 36px;
   }
 }

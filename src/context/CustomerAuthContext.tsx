@@ -15,19 +15,13 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false))
   }, [])
 
-  async function loginWithGoogle(idToken: string) {
-    const result = await api.loginCustomerWithGoogle(idToken)
-    localStorage.setItem(CUSTOMER_TOKEN_KEY, result.token)
-    setCustomer(result.customer)
-  }
-
   function logout() {
     localStorage.removeItem(CUSTOMER_TOKEN_KEY)
     setCustomer(null)
   }
 
   return (
-    <CustomerAuthContext.Provider value={{ customer, loading, loginWithGoogle, logout }}>
+    <CustomerAuthContext.Provider value={{ customer, loading, logout }}>
       {children}
     </CustomerAuthContext.Provider>
   )

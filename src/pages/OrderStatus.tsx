@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { PublicOrder } from '../api/types'
 import Header from '../components/layout/Header'
-import GoogleSignInButton from '../components/account/GoogleSignInButton'
+import GoogleSignInButton, { GOOGLE_JUST_LOGGED_IN_KEY } from '../components/account/GoogleSignInButton'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
 import { useLiveProducts } from '../hooks/useLiveProducts'
 import { useOrderEdit } from '../hooks/useOrderEdit'
@@ -104,6 +104,21 @@ export default function OrderStatus() {
     }
   }, [token])
 
+  // Claims this order for the account that just finished signing in with
+  // Google — see GoogleSignInButton/GoogleLoginCallback.tsx. That flow is a
+  // full-page redirect-and-reload (not a JS callback), so this replaces
+  // what used to be a direct onSuccess callback from the button itself:
+  // the flag only exists for the one page load right after a fresh sign-in
+  // completes, consumed (removed) immediately so it doesn't fire again on
+  // a later visit while already logged in.
+  useEffect(() => {
+    if (!customer) return
+    if (sessionStorage.getItem(GOOGLE_JUST_LOGGED_IN_KEY) !== '1') return
+    sessionStorage.removeItem(GOOGLE_JUST_LOGGED_IN_KEY)
+    handleClaimed()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer])
+
   async function handleCopyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href)
@@ -199,7 +214,7 @@ export default function OrderStatus() {
             {!customer && (
               <div className="order-status__login">
                 <p>Inicia sesión con Google para guardar este pedido en tu cuenta y verlo cuando quieras en Mis pedidos:</p>
-                <GoogleSignInButton onSuccess={handleClaimed} />
+                <GoogleSignInButton />
               </div>
             )}
 
