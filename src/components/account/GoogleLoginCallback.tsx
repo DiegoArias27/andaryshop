@@ -28,7 +28,11 @@ export default function GoogleLoginCallback() {
       // already-mounted component (account state, the order page's own
       // "claim this order" effect, etc.) picks up the now-logged-in
       // customer the same way it would on any other fresh page load.
-      window.location.href = returnPath
+      // .replace() (not .href=) so this token-bearing URL doesn't sit in
+      // history as its own entry — otherwise pressing back lands back on
+      // it, re-runs this effect, finds GOOGLE_RETURN_PATH_KEY already
+      // cleared, and bounces to "/" instead of going back further.
+      window.location.replace(returnPath)
       return
     }
 
