@@ -979,6 +979,12 @@ img {
   max-width: min(260px, calc(100vw - 32px));
   max-height: 280px;
   overflow-y: auto;
+  /* Without this, a swipe that starts inside this panel can "escape" to
+     scroll the page behind it once the gesture is recognized, instead of
+     scrolling just this list — contain stops that handoff at the panel's
+     own scroll boundary. */
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ---------- Inline package picking (in-section, no modal) ---------- */
@@ -1785,6 +1791,19 @@ a.hero-banner__layout-el {
 .btn--light:hover {
   background: rgba(var(--black-rgb), 0.08);
   border-color: rgba(var(--black-rgb), 0.2);
+}
+
+/* Solid white/black, unlike --ghost's near-transparent tint — for a button
+   that needs to stand out against a colored or dark background instead of
+   blending into it (e.g. OrderStatus's "Editar pedido"). */
+.btn--white {
+  background: #ffffff;
+  color: #0d0d0d;
+  border: 1px solid rgba(var(--black-rgb), 0.12);
+}
+
+.btn--white:hover {
+  background: #f2f2f2;
 }
 
 .btn--whatsapp {
@@ -5571,16 +5590,42 @@ a.hero-banner__layout-el {
   z-index: 60;
   background: rgba(var(--shadow-rgb), 0.85);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   padding: 24px;
 }
 
-.order-status__viewer-overlay img {
+.order-status__viewer-track {
+  display: flex;
+  width: 100%;
+  max-width: 560px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.order-status__viewer-track::-webkit-scrollbar {
+  display: none;
+}
+
+.order-status__viewer-slide {
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-status__viewer-slide img {
   max-width: 100%;
-  max-height: 90vh;
+  max-height: 80vh;
   border-radius: 8px;
   object-fit: contain;
+}
+
+.order-status__viewer-dots {
+  margin-top: 14px;
 }
 
 .order-status__viewer-close {

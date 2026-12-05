@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { PublicOrder } from '../api/types'
@@ -74,7 +74,9 @@ export default function OrderStatus() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [viewerImage, setViewerImage] = useState<string | null>(null)
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
+  const viewerTrackRef = useRef<HTMLDivElement>(null)
+  const pendingViewerScroll = useRef<number | null>(null)
   const liveProducts = useLiveProducts()
   // Self-service editor (quitar/ajustar cantidad, agregar un reemplazo del
   // catálogo — ver el plan) — the draft lives in OrderEditContext, not
@@ -83,6 +85,40 @@ export default function OrderStatus() {
   // order.status === 'pending'.
   const orderEdit = useOrderEdit()
   const editingThisOrder = orderEdit.active && !!order && orderEdit.token === order.token
+
+  // Flattened across every item in the order (not just the one clicked) so
+  // the viewer below can swipe from one item's photos straight into the
+  // next item's — same color-filtered gallery logic as ProductDetail's own.
+  const viewerSlides = useMemo(() => {
+    if (!order) return []
+    const slides: { itemIndex: number; url: string }[] = []
+    order.items.forEach((item, itemIndex) => {
+      const product = item.productId != null ? liveProducts.find((p) => p.id === item.productId) : undefined
+      let urls: string[] = []
+      if (product) {
+        const colorImages = product.images.filter((img) => img.color_name === item.colorName)
+        const pool = colorImages.length > 0 ? colorImages : product.images.filter((img) => img.color_name === null)
+        urls = pool.map((img) => img.image_url)
+      }
+      if (urls.length === 0 && item.image) urls = [item.image]
+      for (const url of urls) slides.push({ itemIndex, url })
+    })
+    return slides
+  }, [order, liveProducts])
+
+  function openViewer(itemIndex: number) {
+    const idx = viewerSlides.findIndex((s) => s.itemIndex === itemIndex)
+    if (idx === -1) return
+    pendingViewerScroll.current = idx
+    setViewerIndex(idx)
+  }
+
+  useLayoutEffect(() => {
+    if (viewerIndex == null || !viewerTrackRef.current || pendingViewerScroll.current == null) return
+    const el = viewerTrackRef.current
+    el.scrollLeft = pendingViewerScroll.current * el.clientWidth
+    pendingViewerScroll.current = null
+  }, [viewerIndex])
 
   useEffect(() => {
     if (!token) return
@@ -232,6 +268,12 @@ export default function OrderStatus() {
 
             {!editingThisOrder && (
               <>
+                {order.status === 'pending' && (
+                  <button type="button" className="btn btn--white btn--block" onClick={startEditingOrder}>
+                    Editar pedido
+                  </button>
+                )}
+
                 <ul className="order-status__items">
                   {order.items.map((item, i) => {
                     // Only meaningful while the order can still be acted on —
@@ -247,7 +289,7 @@ export default function OrderStatus() {
                           <button
                             type="button"
                             className="order-status__item-thumb-btn"
-                            onClick={() => setViewerImage(item.image)}
+                            onClick={() => openViewer(i)}
                             aria-label="Ver imagen en grande"
                           >
                             <img src={item.image} alt="" />
@@ -282,12 +324,6 @@ export default function OrderStatus() {
                   <strong>{formatPrice(order.total)}</strong>
                 </div>
                 <p className="order-status__date">Pedido el {formatDate(order.createdAt)}</p>
-
-                {order.status === 'pending' && (
-                  <button type="button" className="btn btn--ghost btn--block" onClick={startEditingOrder}>
-                    Editar pedido
-                  </button>
-                )}
 
                 <a href={buildContactUrl()} target="_blank" rel="noopener noreferrer" className="btn btn--whatsapp btn--block">
                   <WhatsappIcon /> PREGUNTAR POR WHATSAPP
@@ -383,17 +419,41 @@ export default function OrderStatus() {
         )}
       </div>
 
-      {viewerImage && (
-        <div className="order-status__viewer-overlay" onClick={() => setViewerImage(null)}>
+      {viewerIndex != null && viewerSlides.length > 0 && (
+        <div className="order-status__viewer-overlay" data-no-pull-refresh onClick={() => setViewerIndex(null)}>
           <button
             type="button"
             className="icon-btn order-status__viewer-close"
-            onClick={() => setViewerImage(null)}
+            onClick={() => setViewerIndex(null)}
             aria-label="Cerrar"
           >
             <CloseIcon />
           </button>
-          <img src={viewerImage} alt="" onClick={(e) => e.stopPropagation()} />
+          <div
+            className="order-status__viewer-track"
+            ref={viewerTrackRef}
+            onClick={(e) => e.stopPropagation()}
+            onScroll={(e) => {
+              const el = e.currentTarget
+              setViewerIndex(Math.round(el.scrollLeft / el.clientWidth))
+            }}
+          >
+            {viewerSlides.map((slide, i) => (
+              <div className="order-status__viewer-slide" key={i}>
+                <img src={slide.url} alt="" />
+              </div>
+            ))}
+          </div>
+          {viewerSlides.length > 1 && (
+            <div className="mobile-carousel__dots order-status__viewer-dots">
+              {viewerSlides.map((_, i) => (
+                <span
+                  key={i}
+                  className={`mobile-carousel__dot ${i === viewerIndex ? 'mobile-carousel__dot--active' : ''}`}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
