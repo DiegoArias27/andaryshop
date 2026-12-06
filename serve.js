@@ -65,6 +65,10 @@ async function buildSitemap() {
 
   const urls = [
     `${SITE_URL}/`,
+    `${SITE_URL}/nosotros`,
+    `${SITE_URL}/contacto`,
+    `${SITE_URL}/preguntas-frecuentes`,
+    `${SITE_URL}/aviso-de-privacidad`,
     ...categories.filter((c) => c.show_in_nav && c.has_stock).map((c) => `${SITE_URL}/?categoria=${c.slug}`),
     ...products.map((p) => `${SITE_URL}/producto/${p.slug}`),
   ]

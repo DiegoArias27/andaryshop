@@ -33,6 +33,45 @@
     <meta property="og:image" content="%VITE_SITE_URL%/favicon-navideno.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="%VITE_SITE_URL%/" />
+    <!-- Structured data for Google (brand entity + site) — business contact
+         info here is hardcoded to match Footer.tsx/PrivacyPolicy.tsx's own
+         fallback values rather than read from VITE_STORE_ADDRESS/
+         VITE_INSTAGRAM_URL/VITE_FACEBOOK_URL/VITE_WHATSAPP_NUMBER: those are
+         optional (no guarantee they're set in every environment), and an
+         unset VITE_ placeholder here would leak straight into the rendered
+         page instead of being replaced with something empty or safe. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ClothingStore",
+        "name": "ANDARY SHOP",
+        "url": "%VITE_SITE_URL%/",
+        "image": "%VITE_SITE_URL%/favicon-navideno.png",
+        "logo": "%VITE_SITE_URL%/favicon-navideno.png",
+        "description": "ANDARY SHOP — ropa urbana streetwear: playeras, sudaderas y más, con envío a todo México.",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Casuarina 120 B, Circunvalación Nte.",
+          "addressLocality": "Aguascalientes",
+          "addressRegion": "Ags.",
+          "postalCode": "20020",
+          "addressCountry": "MX"
+        },
+        "telephone": "+52 449 491 8303",
+        "sameAs": [
+          "https://www.instagram.com/andary_shop_ags/",
+          "https://www.facebook.com/profile.php?id=61562862076269"
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "ANDARY SHOP",
+        "url": "%VITE_SITE_URL%/"
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

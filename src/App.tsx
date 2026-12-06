@@ -34,6 +34,9 @@ import Account from './pages/Account'
 import Cotizador from './pages/Cotizador'
 import OrderStatus from './pages/OrderStatus'
 import PrivacyPolicy from './pages/PrivacyPolicy'
+import AboutUs from './pages/AboutUs'
+import Contact from './pages/Contact'
+import Faq from './pages/Faq'
 import NotFound from './pages/NotFound'
 
 function Layout() {
@@ -68,6 +71,9 @@ function Layout() {
             <Route path="/cotizador" element={<Cotizador />} />
             <Route path="/pedido/:token" element={<OrderStatus />} />
             <Route path="/aviso-de-privacidad" element={<PrivacyPolicy />} />
+            <Route path="/nosotros" element={<AboutUs />} />
+            <Route path="/contacto" element={<Contact />} />
+            <Route path="/preguntas-frecuentes" element={<Faq />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>

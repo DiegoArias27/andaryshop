@@ -35,6 +35,19 @@ export default function Footer() {
         </div>
 
         <div className="site-footer__col">
+          <h3>Ayuda</h3>
+          <Link className="site-footer__row" to="/nosotros">
+            Nosotros
+          </Link>
+          <Link className="site-footer__row" to="/contacto">
+            Contacto
+          </Link>
+          <Link className="site-footer__row" to="/preguntas-frecuentes">
+            Preguntas frecuentes
+          </Link>
+        </div>
+
+        <div className="site-footer__col">
           <h3>Síguenos</h3>
           <div className="site-footer__socials">
             <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
