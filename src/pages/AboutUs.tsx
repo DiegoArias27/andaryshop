@@ -10,7 +10,8 @@ export default function AboutUs() {
 
   useDocumentMeta({
     title: 'Nosotros',
-    description: 'Conoce ANDARY SHOP: ropa urbana streetwear en Aguascalientes, con tienda física y envíos a todo México.',
+    description:
+      'Conoce ANDARY SHOP: tienda de ropa urbana streetwear en Aguascalientes especializada en ventas de mayoreo y menudeo, con tienda física y envíos a todo México.',
     path: '/nosotros',
   })
 
@@ -22,6 +23,10 @@ export default function AboutUs() {
         <p>
           ANDARY SHOP es una tienda de ropa urbana streetwear en Aguascalientes: playeras, sudaderas y más, pensada
           para quien busca piezas con actitud y buena calidad a buen precio.
+        </p>
+        <p>
+          Somos especialmente una tienda de <strong>mayoreo</strong> — manejamos precios especiales por volumen para
+          quien compra varias piezas, además de la venta normal al menudeo.
         </p>
 
         <h2>Cómo compramos</h2>
