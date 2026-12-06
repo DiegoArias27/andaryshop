@@ -16,7 +16,9 @@ export default function Footer() {
         </div>
 
         <div className="site-footer__col">
-          <h3>Contacto</h3>
+          <h3>
+            <Link to="/contacto">Contacto</Link>
+          </h3>
           <p className="site-footer__row">
             <LocationIcon />
             {address}
@@ -38,9 +40,6 @@ export default function Footer() {
           <h3>Ayuda</h3>
           <Link className="site-footer__row" to="/nosotros">
             Nosotros
-          </Link>
-          <Link className="site-footer__row" to="/contacto">
-            Contacto
           </Link>
           <Link className="site-footer__row" to="/preguntas-frecuentes">
             Preguntas frecuentes
