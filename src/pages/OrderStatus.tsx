@@ -118,11 +118,35 @@ export default function OrderStatus() {
     setViewerIndex(idx)
   }
 
+  // Scrolling the track is what actually drives the slide shown — the
+  // keyboard handler below just asks for a different scroll position,
+  // same as a swipe would, instead of setting viewerIndex directly (which
+  // the track's own onScroll would immediately overwrite anyway).
+  function goToViewerSlide(index: number) {
+    const el = viewerTrackRef.current
+    if (!el) return
+    const clamped = Math.max(0, Math.min(index, viewerSlides.length - 1))
+    el.scrollTo({ left: clamped * el.clientWidth, behavior: 'smooth' })
+  }
+
   useLayoutEffect(() => {
     if (viewerIndex == null || !viewerTrackRef.current || pendingViewerScroll.current == null) return
     const el = viewerTrackRef.current
     el.scrollLeft = pendingViewerScroll.current * el.clientWidth
     pendingViewerScroll.current = null
+  }, [viewerIndex])
+
+  // Arrow-key navigation — the viewer is otherwise only swipeable/scrollable,
+  // which a desktop keyboard user (no trackpad/touch) has no way to do.
+  useEffect(() => {
+    if (viewerIndex == null) return
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'ArrowLeft') goToViewerSlide((viewerIndex ?? 0) - 1)
+      else if (e.key === 'ArrowRight') goToViewerSlide((viewerIndex ?? 0) + 1)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewerIndex])
 
   useEffect(() => {
@@ -430,28 +454,29 @@ export default function OrderStatus() {
 
       {viewerIndex != null && viewerSlides.length > 0 && (
         <div className="order-status__viewer-overlay" data-no-pull-refresh onClick={() => setViewerIndex(null)}>
-          <button
-            type="button"
-            className="icon-btn order-status__viewer-close"
-            onClick={() => setViewerIndex(null)}
-            aria-label="Cerrar"
-          >
-            <CloseIcon />
-          </button>
-          <div
-            className="order-status__viewer-track"
-            ref={viewerTrackRef}
-            onClick={(e) => e.stopPropagation()}
-            onScroll={(e) => {
-              const el = e.currentTarget
-              setViewerIndex(Math.round(el.scrollLeft / el.clientWidth))
-            }}
-          >
-            {viewerSlides.map((slide, i) => (
-              <div className="order-status__viewer-slide" key={i}>
-                <img src={slide.url} alt="" />
-              </div>
-            ))}
+          <div className="order-status__viewer-content" onClick={(e) => e.stopPropagation()}>
+            <div
+              className="order-status__viewer-track"
+              ref={viewerTrackRef}
+              onScroll={(e) => {
+                const el = e.currentTarget
+                setViewerIndex(Math.round(el.scrollLeft / el.clientWidth))
+              }}
+            >
+              {viewerSlides.map((slide, i) => (
+                <div className="order-status__viewer-slide" key={i}>
+                  <img src={slide.url} alt="" />
+                </div>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="icon-btn order-status__viewer-close"
+              onClick={() => setViewerIndex(null)}
+              aria-label="Cerrar"
+            >
+              <CloseIcon />
+            </button>
           </div>
           {viewerSlides[viewerIndex ?? 0] && (
             <p className="order-status__viewer-label">{viewerSlides[viewerIndex ?? 0].label}</p>

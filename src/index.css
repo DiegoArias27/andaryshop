@@ -5682,10 +5682,15 @@ a.hero-banner__layout-el {
   padding: 24px;
 }
 
+.order-status__viewer-content {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+}
+
 .order-status__viewer-track {
   display: flex;
   width: 100%;
-  max-width: 560px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -5727,8 +5732,13 @@ a.hero-banner__layout-el {
 }
 
 .order-status__viewer-close {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  background: var(--white);
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(var(--shadow-rgb), 0.55);
+  color: var(--on-photo);
+}
+
+.order-status__viewer-close:hover {
+  background: rgba(var(--shadow-rgb), 0.75);
 }
