@@ -274,7 +274,7 @@ export default function OrderStatus() {
 
             {!editingThisOrder && (
               <>
-                {order.status === 'pending' && (
+                {order.status === 'pending' && !['shipped', 'delivered'].includes(order.fulfillmentStatus ?? '') && (
                   <button type="button" className="btn btn--white btn--block" onClick={startEditingOrder}>
                     Editar pedido
                   </button>
