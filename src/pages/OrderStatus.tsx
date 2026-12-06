@@ -91,7 +91,7 @@ export default function OrderStatus() {
   // next item's — same color-filtered gallery logic as ProductDetail's own.
   const viewerSlides = useMemo(() => {
     if (!order) return []
-    const slides: { itemIndex: number; url: string }[] = []
+    const slides: { itemIndex: number; url: string; label: string }[] = []
     order.items.forEach((item, itemIndex) => {
       const product = item.productId != null ? liveProducts.find((p) => p.id === item.productId) : undefined
       let urls: string[] = []
@@ -101,7 +101,8 @@ export default function OrderStatus() {
         urls = pool.map((img) => img.image_url)
       }
       if (urls.length === 0 && item.image) urls = [item.image]
-      for (const url of urls) slides.push({ itemIndex, url })
+      const label = `${item.name}${item.size ? ` — Talla ${item.size}` : ''}${item.colorName ? `, ${item.colorName}` : ''}`
+      for (const url of urls) slides.push({ itemIndex, url, label })
     })
     return slides
   }, [order, liveProducts])
@@ -444,6 +445,9 @@ export default function OrderStatus() {
               </div>
             ))}
           </div>
+          {viewerSlides[viewerIndex ?? 0] && (
+            <p className="order-status__viewer-label">{viewerSlides[viewerIndex ?? 0].label}</p>
+          )}
           {viewerSlides.length > 1 && (
             <div className="mobile-carousel__dots order-status__viewer-dots">
               {viewerSlides.map((_, i) => (

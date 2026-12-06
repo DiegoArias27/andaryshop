@@ -5624,6 +5624,18 @@ a.hero-banner__layout-el {
   object-fit: contain;
 }
 
+.order-status__viewer-label {
+  margin: 14px 0 0;
+  padding: 5px 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  border-radius: 999px;
+  max-width: 90%;
+}
+
 .order-status__viewer-dots {
   margin-top: 14px;
 }
