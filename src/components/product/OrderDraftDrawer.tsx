@@ -26,7 +26,7 @@ export default function OrderDraftDrawer() {
 
   function maxStockFor(item: (typeof orderEdit.items)[number]): number {
     const live = liveStockForOrderItem(liveProducts, item)
-    return live ?? Infinity
+    return live != null ? live + orderEdit.originallyReservedQty(item) : Infinity
   }
 
   const total = orderEdit.items.reduce(
@@ -67,9 +67,8 @@ export default function OrderDraftDrawer() {
         <div className="cart-drawer__scroll">
           <ul className="cart-drawer__list">
             {orderEdit.items.map((item, i) => {
-              const live = liveStockForOrderItem(liveProducts, item)
-              const isOut = live === 0
               const max = maxStockFor(item)
+              const isOut = max === 0
               return (
                 <li key={i} className="cart-drawer__item">
                   <div className="cart-drawer__item-media">

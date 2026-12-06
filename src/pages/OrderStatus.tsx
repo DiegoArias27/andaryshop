@@ -18,7 +18,7 @@ import { formatPrice } from '../utils/currency'
 // the customer actually wants to know. Cancelled overrides it outright,
 // since a cancelled order's fulfillmentStatus is just whatever it was
 // frozen at and means nothing anymore.
-type DisplayStage = 'missing' | 'pending' | 'packaging' | 'delivered' | 'cancelled'
+type DisplayStage = 'missing' | 'pending' | 'packaging' | 'ready' | 'shipped' | 'delivered' | 'cancelled'
 
 function displayStage(order: PublicOrder): DisplayStage {
   if (order.status === 'cancelled') return 'cancelled'
@@ -27,8 +27,10 @@ function displayStage(order: PublicOrder): DisplayStage {
 
 const STAGE_LABELS: Record<DisplayStage, string> = {
   missing: 'Pago faltante',
-  pending: 'Pedido pendiente',
+  pending: 'Pago recibido',
   packaging: 'Empaquetando',
+  ready: 'Paquete listo',
+  shipped: 'Enviado',
   delivered: 'Entregado',
   cancelled: 'Cancelado',
 }
@@ -37,6 +39,8 @@ const STAGE_HINTS: Record<DisplayStage, string> = {
   missing: 'Ya llegó tu pedido — en cuanto confirmemos tu pago por WhatsApp, verás el cambio aquí.',
   pending: '¡Recibimos tu pago! Tu pedido está confirmado y pronto empezaremos a empacarlo.',
   packaging: 'Estamos empacando tu pedido.',
+  ready: 'Tu pedido ya está listo para enviarse.',
+  shipped: 'Tu pedido ya fue enviado.',
   delivered: '¡Tu pedido fue entregado! Gracias por tu compra.',
   cancelled: 'Este pedido fue cancelado.',
 }
@@ -190,7 +194,7 @@ export default function OrderStatus() {
 
   function startEditingOrder() {
     if (!order) return
-    orderEdit.startEditing(order.token, order.id, order.items)
+    orderEdit.startEditing(order.token, order.id, order.items, order.fulfillmentStatus)
   }
 
   async function handleSaveOrderEdit() {
@@ -234,6 +238,7 @@ export default function OrderStatus() {
                 </Link>
               )}
               {order.status === 'pending' &&
+                (order.fulfillmentStatus ?? 'missing') === 'missing' &&
                 !editingThisOrder &&
                 order.items.some((item) => {
                   const live = liveStockForOrderItem(liveProducts, item)
@@ -281,7 +286,9 @@ export default function OrderStatus() {
                     // a confirmed/delivered item was already handed over, so
                     // the product later selling out elsewhere says nothing
                     // about THIS order's own copy of it.
-                    const checkStock = order.status === 'pending' || order.status === 'cancelled'
+                    const checkStock =
+                      (order.status === 'pending' && (order.fulfillmentStatus ?? 'missing') === 'missing') ||
+                      order.status === 'cancelled'
                     const live = checkStock ? liveStockForOrderItem(liveProducts, item) : null
                     const short = live != null && live < item.quantity
                     return (
@@ -336,7 +343,8 @@ export default function OrderStatus() {
               <div className="order-status__edit">
                 <ul className="order-status__items">
                   {orderEdit.items.map((item, i) => {
-                    const live = liveStockForOrderItem(liveProducts, item)
+                    const rawLive = liveStockForOrderItem(liveProducts, item)
+                    const live = rawLive != null ? rawLive + orderEdit.originallyReservedQty(item) : rawLive
                     const short = live != null && live < item.quantity
                     const max = live != null ? Math.max(0, live) : undefined
                     return (

@@ -405,7 +405,7 @@ export interface PublicOrder {
   cancelReason: string | null
   /** The actual stage shown on /pedido/:token — pago faltante → pedido
    * pendiente → empaquetando → entregado. Null for a POS sale. */
-  fulfillmentStatus: 'missing' | 'pending' | 'packaging' | 'delivered' | null
+  fulfillmentStatus: 'missing' | 'pending' | 'packaging' | 'ready' | 'shipped' | 'delivered' | null
   source: 'whatsapp' | 'pos'
   discountAmount: number
   paymentMethod: string | null

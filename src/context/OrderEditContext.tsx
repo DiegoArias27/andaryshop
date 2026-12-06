@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../api/client'
-import type { Collection, PublicOrderItem, WholesaleTier } from '../api/types'
+import type { Collection, PublicOrder, PublicOrderItem, WholesaleTier } from '../api/types'
 import type { CartItem } from './cart-context'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
 import { getProductDiscountPrice, priceCart } from '../utils/pricing'
@@ -10,6 +10,11 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(null)
   const [orderId, setOrderId] = useState<number | null>(null)
   const [rawItems, setRawItems] = useState<PublicOrderItem[]>([])
+  // Pristine pre-edit snapshot — unlike rawItems, never mutated by
+  // removeItem/updateQuantity/addItem — so originallyReservedQty can always
+  // tell how much of an item was reserved BEFORE this edit session started.
+  const [originalItems, setOriginalItems] = useState<PublicOrderItem[]>([])
+  const [fulfillmentStatus, setFulfillmentStatus] = useState<PublicOrder['fulfillmentStatus']>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -87,10 +92,17 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
     })
   }, [rawItems, tiers, collections, productDiscounts, productCategories, productPrices, productSlugs, customerDiscount])
 
-  function startEditing(newToken: string, newOrderId: number, newItems: PublicOrderItem[]) {
+  function startEditing(
+    newToken: string,
+    newOrderId: number,
+    newItems: PublicOrderItem[],
+    newFulfillmentStatus: PublicOrder['fulfillmentStatus']
+  ) {
     setToken(newToken)
     setOrderId(newOrderId)
     setRawItems(newItems)
+    setOriginalItems(newItems)
+    setFulfillmentStatus(newFulfillmentStatus)
     setError(null)
   }
 
@@ -98,8 +110,17 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
     setToken(null)
     setOrderId(null)
     setRawItems([])
+    setOriginalItems([])
+    setFulfillmentStatus(null)
     setError(null)
     setDrawerOpen(false)
+  }
+
+  function originallyReservedQty(item: PublicOrderItem): number {
+    if ((fulfillmentStatus ?? 'missing') === 'missing') return 0
+    return originalItems
+      .filter((i) => i.productId === item.productId && i.size === item.size && i.colorName === item.colorName)
+      .reduce((sum, i) => sum + i.quantity, 0)
   }
 
   function removeItem(index: number) {
@@ -160,6 +181,7 @@ export function OrderEditProvider({ children }: { children: ReactNode }) {
         removeItem,
         updateQuantity,
         addItem,
+        originallyReservedQty,
         saving,
         error,
         save,

@@ -13,10 +13,16 @@ export interface OrderEditContextValue {
    * on save" shape updateMyOrderItems expects, never one API call per
    * small change. */
   items: PublicOrderItem[]
-  startEditing: (token: string, orderId: number, items: PublicOrderItem[]) => void
+  startEditing: (token: string, orderId: number, items: PublicOrderItem[], fulfillmentStatus: PublicOrder['fulfillmentStatus']) => void
   cancelEditing: () => void
   removeItem: (index: number) => void
   updateQuantity: (index: number, quantity: number) => void
+  /** How much of this item's stock this order itself already has reserved
+   * (because fulfillmentStatus had left 'missing' before editing started) —
+   * add this to a live stock lookup so an edit's quantity ceiling isn't
+   * under-counted. Matches by productId/size/colorName, same as
+   * liveStockForOrderItem, since that's all PublicOrderItem exposes. */
+  originallyReservedQty: (item: PublicOrderItem) => number
   /** Appends a product picked from anywhere in the catalog — see
    * ProductDetail.tsx/ProductCard.tsx's order-edit branch. */
   addItem: (item: PublicOrderItem) => void

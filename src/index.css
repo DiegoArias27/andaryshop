@@ -7,6 +7,8 @@
   --red-dark: #8a1310;
   --amber: #b45f06;
   --blue: #2563eb;
+  --pink: #db2777;
+  --purple: #7c3aed;
   --gray-50: #f7f7f5;
   --gray-100: #efeeeb;
   --gray-200: #e2e0db;
@@ -42,6 +44,8 @@
     --red-dark: #8a1310;
     --amber: #e0a132;
     --blue: #5b9bf5;
+    --pink: #f472b6;
+    --purple: #a78bfa;
     --gray-50: #101013;
     --gray-100: #1e1d20;
     --gray-200: #333136;
@@ -62,6 +66,8 @@
   --red-dark: #8a1310;
   --amber: #e0a132;
   --blue: #5b9bf5;
+  --pink: #f472b6;
+  --purple: #a78bfa;
   --gray-50: #101013;
   --gray-100: #1e1d20;
   --gray-200: #333136;
@@ -5438,6 +5444,16 @@ a.hero-banner__layout-el {
 .order-status__banner--packaging .order-status__badge {
   background: color-mix(in srgb, var(--blue) 15%, transparent);
   color: var(--blue);
+}
+
+.order-status__banner--ready .order-status__badge {
+  background: color-mix(in srgb, var(--pink) 15%, transparent);
+  color: var(--pink);
+}
+
+.order-status__banner--shipped .order-status__badge {
+  background: color-mix(in srgb, var(--purple) 15%, transparent);
+  color: var(--purple);
 }
 
 .order-status__banner--delivered .order-status__badge {
