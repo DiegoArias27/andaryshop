@@ -39,7 +39,7 @@ const STAGE_HINTS: Record<DisplayStage, string> = {
   missing: 'Ya llegó tu pedido — en cuanto confirmemos tu pago por WhatsApp, verás el cambio aquí.',
   pending: '¡Recibimos tu pago! Tu pedido está confirmado y pronto empezaremos a empacarlo.',
   packaging: 'Estamos empacando tu pedido.',
-  ready: 'Tu pedido ya está listo para enviarse.',
+  ready: 'Tu pedido ya está listo.',
   shipped: 'Tu pedido ya fue enviado.',
   delivered: '¡Tu pedido fue entregado! Gracias por tu compra.',
   cancelled: 'Este pedido fue cancelado.',
