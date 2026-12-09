@@ -156,13 +156,37 @@ export default function ProductCard({
     setSelectedSize(initialSize)
     const validColors = colorsForSize(initialSize)
     setActiveColorName(validColors[0]?.name ?? null)
+    // A size always defaults to something real and already shows as chosen
+    // (the chip's own --chosen/--auto styling), so quick-add shouldn't nag
+    // for it even when this was just the first-of-the-list default — unlike
+    // color, which has no meaningful default to show as already picked.
+    setSizeTouched(true)
     if (filteredSize || hasRealPreference) {
-      setSizeTouched(true)
       setColorTouched(true)
     }
     // colorsForSize reads product/uniqueColors, both stable per render of this card.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filteredSize, preferredSize, availableSizes])
+
+  // The one-time preselect above only runs the FIRST time this card gets any
+  // size to offer — guarded by preselectedRef so it never overrides a size
+  // the shopper already tapped here. But the top Talla filter can change
+  // AFTER this same card is already mounted (same product still matches a
+  // new filter, so React reuses the instance instead of remounting it), and
+  // that guard then blocked re-syncing to it — the card kept showing (and
+  // quick-add kept using) whatever size it had before, while the filter chip
+  // visually looked applied. An explicit filter change should always win, so
+  // this re-applies it every time filteredSize itself changes afterward.
+  useEffect(() => {
+    if (!filteredSize || !preselectedRef.current) return
+    setSelectedSize(filteredSize)
+    const validColors = colorsForSize(filteredSize)
+    setActiveColorName((prev) => (prev && validColors.some((c) => c.name === prev) ? prev : (validColors[0]?.name ?? null)))
+    setSizeTouched(true)
+    setColorTouched(true)
+    // colorsForSize reads product/uniqueColors, both stable per render of this card.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredSize])
 
   const building = !!activeCollection
   const inScope = building && !!rawProduct && isInActiveCollection(rawProduct)
