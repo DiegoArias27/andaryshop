@@ -945,6 +945,15 @@ img {
 }
 
 .filter-btn__badge {
+  /* Absolutely positioned (overlaid on the button's corner, like
+     .filter-toggle-btn__badge) instead of sitting inline in the flex row —
+     .toolbar-glass--filter--open's max-width is a fixed guess sized for just
+     "Talla"/"Marca" themselves, and this badge only appears once a size/brand
+     is actually selected, so counting it toward the button's own width kept
+     pushing Marca's count past that cap and off the right edge of the screen. */
+  position: absolute;
+  top: -6px;
+  right: -6px;
   background: var(--black);
   color: var(--white);
   font-size: 16px;
