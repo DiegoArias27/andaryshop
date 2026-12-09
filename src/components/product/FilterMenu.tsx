@@ -35,17 +35,17 @@ export default function FilterMenu({ label, options, groups, selected, onToggle 
 
   useEffect(() => {
     if (!open) return
-    // Scroll events don't bubble, so a capture-phase listener on window is
-    // what catches one fired on any scrollable ancestor (the page itself, or
-    // some wrapper div) — scrolling the panel's own list (Marca/Talla can
-    // overflow, see .filter-menu__panel) is excluded so just browsing that
-    // list doesn't close it.
-    function handleScroll(e: Event) {
-      if (wrapRef.current && wrapRef.current.contains(e.target as Node)) return
+    // Scroll events don't bubble, so a listener on window only fires here for
+    // a scroll of the page itself (window/document are the actual target) —
+    // the app has no scrollable wrapper around the page. A capture-phase
+    // listener would also see the panel's own list scrolling (it overflows,
+    // see .filter-menu__panel), which closed the panel the instant a finger
+    // touched it instead of letting that swipe scroll the list.
+    function handleScroll() {
       setOpen(false)
     }
-    window.addEventListener('scroll', handleScroll, { capture: true, passive: true })
-    return () => window.removeEventListener('scroll', handleScroll, true)
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [open])
 
   const hasGroups = !!groups && groups.length > 0
