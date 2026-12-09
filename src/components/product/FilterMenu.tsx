@@ -33,6 +33,21 @@ export default function FilterMenu({ label, options, groups, selected, onToggle 
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [open])
 
+  useEffect(() => {
+    if (!open) return
+    // Scroll events don't bubble, so a capture-phase listener on window is
+    // what catches one fired on any scrollable ancestor (the page itself, or
+    // some wrapper div) — scrolling the panel's own list (Marca/Talla can
+    // overflow, see .filter-menu__panel) is excluded so just browsing that
+    // list doesn't close it.
+    function handleScroll(e: Event) {
+      if (wrapRef.current && wrapRef.current.contains(e.target as Node)) return
+      setOpen(false)
+    }
+    window.addEventListener('scroll', handleScroll, { capture: true, passive: true })
+    return () => window.removeEventListener('scroll', handleScroll, true)
+  }, [open])
+
   const hasGroups = !!groups && groups.length > 0
   if (!hasGroups && (!options || options.length === 0)) return null
 
