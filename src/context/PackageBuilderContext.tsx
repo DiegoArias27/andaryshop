@@ -95,7 +95,7 @@ function comboTierParts(collection: Collection, activeComboTier: CollectionCombo
 }
 
 export function PackageBuilderProvider({ children }: { children: ReactNode }) {
-  const { addItem, openDrawer } = useCart()
+  const { addItem, openDrawer, items: cartItems } = useCart()
   const [activeCollection, setActiveCollection] = useState<Collection | null>(null)
   // Set only when the build was started from one specific priced bundle
   // tier (e.g. the "Gorras — 2 unidades por $800" tier-card) instead of the
@@ -135,6 +135,20 @@ export function PackageBuilderProvider({ children }: { children: ReactNode }) {
 
   function countFor(variantId: number) {
     return selected.filter((s) => s.variantId === variantId).length
+  }
+
+  /** How many units of this exact variant (matched by product id/size/color
+   * — CartItem has no variantId) already sit in the real cart from an
+   * earlier "Añadir al carrito", on top of whatever this in-progress build
+   * has itself picked. Without this, canPick/startBuildingAndPick only
+   * checked the build's own `selected` count against v.stock, so a variant
+   * already fully reserved by the cart (e.g. the customer's last 3 units of
+   * a stock-of-3 playera) still showed up pickable into a package on top of
+   * that, oversold. */
+  function cartQtyFor(p: Product, v: ProductVariant): number {
+    return cartItems
+      .filter((i) => i.productId === p.id && i.size === v.size && i.colorName === v.color_name)
+      .reduce((sum, i) => sum + i.quantity, 0)
   }
 
   function eligiblePartFor(p: Product): CollectionBundlePart | null {
@@ -199,7 +213,7 @@ export function PackageBuilderProvider({ children }: { children: ReactNode }) {
     if (!isInActiveCollection(p)) return false
     if (v.stock === 0) return false
     const count = countFor(v.id)
-    if (count >= v.stock) return false
+    if (count + cartQtyFor(p, v) >= v.stock) return false
     if (target > 0 && selected.length >= target && count === 0) return false
     // A gift-flagged part is still a real slot within the flat target (just
     // priced at 0 in the cart, see pricing.ts) — it needs its own 1-unit cap
@@ -284,7 +298,7 @@ export function PackageBuilderProvider({ children }: { children: ReactNode }) {
     if (v.stock <= 0) return
     const curatedIds = new Set(collection.products.map((cp) => cp.id))
     const units: SelectedUnit[] = []
-    const maxCount = Math.min(count, v.stock)
+    const maxCount = Math.min(count, Math.max(0, v.stock - cartQtyFor(p, v)))
     const scopedComboParts = collection.pricing_mode === 'combo' ? comboTierParts(collection, comboTier) : null
     for (let i = 0; i < maxCount; i++) {
       let partId: number | null = null
