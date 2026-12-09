@@ -33,6 +33,7 @@ import { productThumb } from '../utils/images'
 import { formatPrice, plaquePrice } from '../utils/currency'
 import { scrimGradient, backgroundSizeFor, useBannerDevice } from '../utils/bannerLayout'
 import { isPackageCollection } from '../utils/collections'
+import { comboTierMayoreoTotal } from '../utils/pricing'
 import { registerMobileSearchInput } from '../utils/mobileSearchFocus'
 import { shuffleNewFirst } from '../utils/shuffle'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
@@ -361,7 +362,7 @@ function CollectionSection({
   const isWholesale = collection.pricing_mode === 'wholesale'
   const isWildcardWholesale = isWholesale && !!collection.wholesale_any_product
   const isPackage = isPackageCollection(collection)
-  const bundleLabel = isPackage ? packageDealLabel(collection) : null
+  const bundleLabel = isPackage ? packageDealLabel(collection, wholesaleTiers) : null
   const isTieredCombo = collection.pricing_mode === 'combo' && collection.combo_tiers.length > 1
 
   // A bundle part with its own price is its own independent tier (like a
@@ -634,14 +635,19 @@ function CollectionSection({
             const gifts = tierParts.filter((p) => p.is_gift)
             const label = paid.map(comboPartLabel).join(' + ')
             const giftLabel = gifts.length > 0 ? ` + ${gifts.map((p) => `${comboPartLabel(p)} de regalo`).join(' + ')}` : ''
-            const paidQty = paid.reduce((sum, p) => sum + p.required_qty, 0)
+            // A combo tier no longer sets its own price for its paid parts
+            // (see comboTierMayoreoTotal/priceCart) — the total shown here is
+            // always derived live from today's Mayoreo rates, pooled across
+            // this tier's categories, so the card never advertises a number
+            // the checkout wouldn't actually charge. No per-unit caption: a
+            // blended "$X c/u" would be the exact wrong-math this replaces.
+            const mayoreoTotal = comboTierMayoreoTotal(tierParts, wholesaleTiers)
             return (
               <TierCard
                 key={tier.id}
                 featured={isTierFeatured(collection, `combo:${tier.id}`, i, collection.combo_tiers.length)}
                 range={`${label}${giftLabel}`}
-                price={plaquePrice(tier.price)}
-                caption={paidQty > 0 ? `${plaquePrice(parseFloat(tier.price) / paidQty)} c/u` : undefined}
+                price={mayoreoTotal !== null ? plaquePrice(mayoreoTotal) : plaquePrice(tier.price)}
                 onSelect={() => handleStartBuildingForComboTier(tier)}
               />
             )
@@ -688,7 +694,7 @@ function comboPartLabel(p: CollectionBundlePart): string {
   return `${p.required_qty} ${p.category_name}`
 }
 
-function packageDealLabel(c: Collection): string {
+function packageDealLabel(c: Collection, wholesaleTiers: WholesaleTier[]): string {
   if (c.pricing_mode === 'bundle') {
     if (c.bundle_qty && c.bundle_price) return `${c.bundle_qty} piezas por ${formatPrice(c.bundle_price)}`
     // A collection defined purely through priced parts has no flat total —
@@ -713,7 +719,8 @@ function packageDealLabel(c: Collection): string {
   const paid = tierParts.filter((p) => !p.is_gift)
   const gifts = tierParts.filter((p) => p.is_gift)
   const paidText = paid.map(comboPartLabel).join(' + ')
-  const priceText = ` a ${formatPrice(tier.price)}`
+  const mayoreoTotal = comboTierMayoreoTotal(tierParts, wholesaleTiers)
+  const priceText = ` a ${formatPrice(mayoreoTotal ?? tier.price)}`
   const giftText = gifts.length > 0 ? ` + ${gifts.map((p) => `${comboPartLabel(p)} de regalo`).join(' + ')}` : ''
   return `${paidText}${priceText}${giftText}`
 }

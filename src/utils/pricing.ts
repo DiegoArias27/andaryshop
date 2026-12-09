@@ -13,6 +13,27 @@ export function findTier(qty: number, tiers: WholesaleTier[]): WholesaleTier | n
   return tiers.find((t) => qty >= t.min_qty && (t.max_qty === null || qty <= t.max_qty)) ?? null
 }
 
+/** What a 'combo' tier's paid parts would cost today at plain Mayoreo rates,
+ * pooled together the same way the real cart pools wholesale-tiered
+ * categories (see the GLOBAL WHOLESALE POOL in priceCart) — a combo tier no
+ * longer sets its own price for its paid parts (see comboBucketsByTier in
+ * priceCart), so this is purely an informational total for the package card
+ * (Catalog.tsx), always in sync with whatever actually gets charged instead
+ * of a stale hand-typed number. Null if any paid category has no Mayoreo
+ * tiers configured at all — nothing sensible to show then. */
+export function comboTierMayoreoTotal(tierParts: CollectionBundlePart[], tiers: WholesaleTier[]): number | null {
+  const paidParts = tierParts.filter((p) => !p.is_gift)
+  if (paidParts.length === 0) return null
+  const pooledQty = tierParts.reduce((sum, p) => sum + p.required_qty, 0)
+  let total = 0
+  for (const part of paidParts) {
+    const tier = findTier(pooledQty, tiers.filter((t) => t.category_id === part.category_id))
+    if (!tier) return null
+    total += Number(tier.price_per_unit) * part.required_qty
+  }
+  return total
+}
+
 /** The per-unit wholesale price for this line, only if it beats retail. */
 export function getWholesalePrice(item: CartItem, productQty: number, tiers: WholesaleTier[]): number | null {
   const tier = findTier(productQty, tiers)
@@ -589,18 +610,16 @@ export function priceCart(
   }
 
   // 'combo' collections require per-category quotas (e.g. 2 Playeras + 2
-  // Gorras, maybe with a gift quota) to be met before a tier's price
-  // applies. A "producto específico" part only counts products actually
-  // curated into the collection (for its category) instead of any product
-  // in that category. Every combo collection has at least one tier (see
-  // CollectionComboTier) — for each tier, group its own parts by category
-  // into ordered price buckets (gift parts price at 0), scaled to however
-  // many complete sets the cart currently holds for THAT tier — items are
-  // priced by draining the buckets they qualify for, in cart order, same
-  // mutate-as-you-go pattern as bundleRemaining. Keyed by tier id (not
-  // collection id) so a collection with several tiers on the same category
-  // (e.g. 2-for-$1380 and 3-for-$1970, both needing Playeras) keeps each
-  // tier's pool independent.
+  // Gorras, maybe with a gift quota) to be met before a tier's gift unlocks.
+  // A combo tier NO LONGER sets its own price for its paid parts — pricing
+  // is always Mayoreo (or retail/product-discount), same as if those units
+  // had been added outside any picker; the only thing a combo tier still
+  // does is grant a free unit once its paid quota is met (tier.price is
+  // purely informational from here on, shown on the card but never charged).
+  // A "producto específico" part only counts products actually curated into
+  // the collection (for its category) instead of any product in that
+  // category. Keyed by tier id (not collection id) so a collection with
+  // several tiers on the same category keeps each tier's pool independent.
   interface ComboBucket {
     remaining: number
     price: number
@@ -615,7 +634,6 @@ export function priceCart(
       const tierParts = collection.bundle_parts.filter((p) => p.combo_tier_id === tier.id)
       if (tierParts.length === 0) continue
 
-      const tierPrice = parseFloat(tier.price)
       const paidParts = tierParts.filter((p) => !p.is_gift)
       const giftParts = tierParts.filter((p) => p.is_gift)
       const paidQtyPerSet = paidParts.reduce((sum, p) => sum + p.required_qty, 0)
@@ -645,52 +663,34 @@ export function priceCart(
         // A "paquete de menudeo" (any combo tier with a free gift part) is
         // meant for a genuinely small, one-off purchase — not a stack of
         // complete sets bought in bulk. It tolerates exactly ONE paid unit
-        // beyond its configured size (the tier's total price spreads across
-        // the larger count instead, gift unchanged); two or more extra units
-        // revokes the whole deal, gift included, so the entire quantity
-        // falls through to plain Mayoreo instead of discounting a bulk
-        // purchase as if it were still this small retail bundle.
+        // beyond its configured size (the gift stays unchanged); two or more
+        // extra units revokes the whole deal, gift included, so the entire
+        // quantity falls through to plain Mayoreo instead of still granting
+        // a free unit on what's really a bulk purchase.
         const totalPaidHave = paidParts.reduce((sum, p) => sum + haveFor(p), 0)
         const giftRequirementMet = giftParts.every((p) => haveFor(p) >= p.required_qty)
         const extra = totalPaidHave - paidQtyPerSet
         const dealApplies = totalPaidHave >= paidQtyPerSet && giftRequirementMet && extra <= 1
-        const effectivePaidQty = paidQtyPerSet + Math.max(0, extra)
-        const paidUnitPrice = tierPrice / effectivePaidQty
 
         if (dealApplies) {
-          // Gift parts listed first within each category — a normal
-          // (non-gift) cart line is allowed to draw from a completed
-          // combo's free slot too (see cloneBuckets below), and
-          // consumeBuckets drains buckets in array order, so this ordering
-          // is what makes the free unit actually go first instead of being
-          // tried only after the paid bucket runs out.
-          for (const part of [...tierParts].sort((a, b) => Number(!a.is_gift) - Number(!b.is_gift))) {
+          // Only the gift parts ever get a bucket (price 0) — the paid
+          // parts are deliberately left out of byCategory entirely, so
+          // tryPriceForCandidate's combo branch finds nothing for them and
+          // they fall straight through to Mayoreo/retail, same as any
+          // product bought outside this combo.
+          for (const part of giftParts) {
             const list = byCategory.get(part.category_id) ?? []
-            list.push({
-              remaining: part.is_gift ? part.required_qty : haveFor(part),
-              price: part.is_gift ? 0 : paidUnitPrice,
-            })
+            list.push({ remaining: part.required_qty, price: 0 })
             byCategory.set(part.category_id, list)
           }
         }
         // Else: leave byCategory empty — every matching item in this tier
         // falls through to whatever's otherwise its best price.
-      } else {
-        // No gift part: today's original behavior, unchanged — however many
-        // COMPLETE sets the cart holds, each priced the same way, with no
-        // upper cap (this is a flat bulk bundle, not a "menudeo" deal).
-        let completeSets = Infinity
-        for (const part of tierParts) {
-          completeSets = Math.min(completeSets, Math.floor(haveFor(part) / part.required_qty))
-        }
-        if (!Number.isFinite(completeSets)) completeSets = 0
-        const paidUnitPrice = tierPrice / paidQtyPerSet
-        for (const part of tierParts) {
-          const list = byCategory.get(part.category_id) ?? []
-          list.push({ remaining: part.required_qty * completeSets, price: paidUnitPrice })
-          byCategory.set(part.category_id, list)
-        }
       }
+      // No gift part: this tier has nothing left to do at charge time — no
+      // bucket is built, so paid parts always fall through to Mayoreo. The
+      // tier still exists purely to drive the "Elige tus productos" picker
+      // and the card's informational total (see Catalog.tsx).
 
       comboBucketsByTier.set(tier.id, byCategory)
     }
