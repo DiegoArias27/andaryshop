@@ -199,6 +199,17 @@ export default function OrderStatus() {
     return Math.max(0, unitPrice - item.discountAmount) * item.quantity
   }
 
+  // Out-of-stock lines sink to the bottom of the list (stable within each
+  // group, so the relative order among what's actually shipping — and
+  // among what isn't — stays untouched) instead of interleaving with the
+  // ones that'll really be delivered; the dimmed tone (see
+  // order-status__item--outofstock) already marks which is which, this
+  // just stops them from breaking up the flow of what matters most.
+  const displayOrder = useMemo(() => {
+    if (!order) return []
+    return order.items.map((_, i) => i).sort((a, b) => Number(outOfStockIndices.has(a)) - Number(outOfStockIndices.has(b)))
+  }, [order, outOfStockIndices])
+
   // Patches the backend's own total (already zeroing a truly-out-of-stock
   // line, see orders.controller.js's orderRevenue) with the delta from any
   // repriced survivor — cheaper than re-deriving the whole total client-side
@@ -420,7 +431,8 @@ export default function OrderStatus() {
                 )}
 
                 <ul className="order-status__items">
-                  {order.items.map((item, i) => {
+                  {displayOrder.map((i) => {
+                    const item = order.items[i]
                     // Only meaningful while the order can still be acted on —
                     // a confirmed/delivered item was already handed over, so
                     // the product later selling out elsewhere says nothing
