@@ -207,6 +207,23 @@ function allCategorySlugsForCollection(collection: Collection, categories: Categ
   return new Set(collection.products.map((p) => p.category_slug).filter((s): s is string => !!s))
 }
 
+/** The Paquetes page's own category filter pill for this collection — e.g.
+ * "Playeras", or "Playeras + Sudaderas" for one spanning both — derived
+ * straight from whichever categories it actually involves (same source as
+ * allCategorySlugsForCollection) instead of a fixed Playeras/Sudaderas/Ambas
+ * list, so a brand-new category (a "Chamarras" package, say) gets its own
+ * pill the moment a package using it exists, with no further wiring. `key`
+ * is the sorted slugs joined by "+", stable regardless of discovery order,
+ * used both as the pill's identity and to match a package against the
+ * active filter. Null for a collection with no resolvable category at all. */
+function packageFilterOption(collection: Collection, categories: Category[]): { key: string; label: string } | null {
+  const slugs = [...allCategorySlugsForCollection(collection, categories)].sort()
+  if (slugs.length === 0) return null
+  const names = slugs.map((slug) => categories.find((c) => c.slug === slug)?.name).filter((n): n is string => !!n)
+  if (names.length === 0) return null
+  return { key: slugs.join('+'), label: names.join(' + ') }
+}
+
 /** Every category name relevant to this collection — used for the "Ve a la
  * sección de X y elige" toast shown right when a build starts, alongside
  * the pulsing CategoryPills highlight. */
@@ -1090,8 +1107,10 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
   // rather than implied by nothing being picked.
   const [neckTypeFilter, setNeckTypeFilter] = useState<NeckType | 'ambas'>('ambas')
   // Same reset-on-remount reasoning — null (no filter, show every package)
-  // the moment the shopper leaves and comes back to Paquetes.
-  const [packageTypeFilter, setPackageTypeFilter] = useState<'playeras' | 'sudaderas' | 'ambas' | null>(null)
+  // the moment the shopper leaves and comes back to Paquetes. The value is
+  // a packageFilterOption's `key` (sorted category slugs joined by "+"),
+  // not a fixed enum — see packageFilterOptions below.
+  const [packageTypeFilter, setPackageTypeFilter] = useState<string | null>(null)
   const [collections, setCollections] = useState<Collection[]>([])
   const [wholesaleTiers, setWholesaleTiers] = useState<WholesaleTier[]>([])
   const [homePromoBanners, setHomePromoBanners] = useState<Banner[]>([])
@@ -1474,6 +1493,29 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
     </div>
   )
 
+  // Every package actually shown on this page (collection entries in
+  // pageLayout, in that order), paired with the category-filter option it
+  // belongs to — computed once here so the pill row below and the
+  // visibility filter inside the packagesOnly branch agree on the exact
+  // same options instead of re-deriving them twice.
+  const packageCollectionsWithOption = packagesOnly
+    ? (pageLayout ?? [])
+        .filter((e) => e.type === 'collection')
+        .map((e) => collections.find((c) => c.id === e.id))
+        .filter((c): c is Collection => !!c)
+        .map((c) => ({ collection: c, option: packageFilterOption(c, categories) }))
+    : []
+  const packageFilterOptions: { key: string; label: string }[] = []
+  {
+    const seenKeys = new Set<string>()
+    for (const { option } of packageCollectionsWithOption) {
+      if (option && !seenKeys.has(option.key)) {
+        seenKeys.add(option.key)
+        packageFilterOptions.push(option)
+      }
+    }
+  }
+
   return (
     <>
       {toolbar}
@@ -1522,35 +1564,26 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
             </section>
           ) : packagesOnly ? (
             <>
-              {collections.length > 0 && (
+              {packageFilterOptions.length > 1 && (
                 <div className="pill-toggle-row">
-                  {(['playeras', 'sudaderas', 'ambas'] as const).map((opt) => (
+                  {packageFilterOptions.map((opt) => (
                     <button
-                      key={opt}
+                      key={opt.key}
                       type="button"
-                      className={`pill-toggle ${packageTypeFilter === opt ? 'pill-toggle--active' : ''}`}
-                      aria-pressed={packageTypeFilter === opt}
-                      onClick={() => setPackageTypeFilter((prev) => (prev === opt ? null : opt))}
+                      className={`pill-toggle ${packageTypeFilter === opt.key ? 'pill-toggle--active' : ''}`}
+                      aria-pressed={packageTypeFilter === opt.key}
+                      onClick={() => setPackageTypeFilter((prev) => (prev === opt.key ? null : opt.key))}
                     >
-                      {opt === 'playeras' ? 'Playeras' : opt === 'sudaderas' ? 'Sudaderas' : 'Playeras + Sudaderas'}
+                      {opt.label}
                     </button>
                   ))}
                 </div>
               )}
               {(() => {
-                const collectionEntries = (pageLayout ?? []).filter((e) => e.type === 'collection')
                 const visibleCollectionIds = new Set(
-                  collectionEntries
-                    .map((e) => collections.find((c) => c.id === e.id))
-                    .filter((c): c is Collection => {
-                      if (!c) return false
-                      if (!packageTypeFilter) return true
-                      const slugs = allCategorySlugsForCollection(c, categories)
-                      if (packageTypeFilter === 'playeras') return slugs.size === 1 && slugs.has('playeras')
-                      if (packageTypeFilter === 'sudaderas') return slugs.size === 1 && slugs.has('sudaderas')
-                      return slugs.has('playeras') && slugs.has('sudaderas')
-                    })
-                    .map((c) => c.id)
+                  packageCollectionsWithOption
+                    .filter(({ option }) => !packageTypeFilter || option?.key === packageTypeFilter)
+                    .map(({ collection }) => collection.id)
                 )
                 return (
                   <>
@@ -1574,10 +1607,10 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
                       }
                       return null
                     })}
-                    {collectionEntries.length === 0 && (
+                    {packageCollectionsWithOption.length === 0 && (
                       <p className="state-msg">Aún no hay paquetes configurados.</p>
                     )}
-                    {collectionEntries.length > 0 && visibleCollectionIds.size === 0 && (
+                    {packageCollectionsWithOption.length > 0 && visibleCollectionIds.size === 0 && (
                       <p className="state-msg">Ningún paquete coincide con el filtro.</p>
                     )}
                   </>
