@@ -194,6 +194,7 @@ export default function OrderStatus() {
   }, [order, outOfStockIndices, liveProducts, wholesaleTiers, pricingCollections])
 
   function itemLinePrice(item: PublicOrderItem, index: number): number {
+    if (outOfStockIndices.has(index)) return 0
     const unitPrice = repricedPrices.get(index) ?? item.unitPrice
     return Math.max(0, unitPrice - item.discountAmount) * item.quantity
   }
@@ -430,7 +431,10 @@ export default function OrderStatus() {
                     const live = checkStock ? liveStockForOrderItem(liveProducts, item) : null
                     const short = live != null && live < item.quantity
                     return (
-                      <li key={i} className="order-status__item">
+                      <li
+                        key={i}
+                        className={`order-status__item${outOfStockIndices.has(i) ? ' order-status__item--outofstock' : ''}`}
+                      >
                         {item.image ? (
                           <button
                             type="button"

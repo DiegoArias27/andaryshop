@@ -5563,6 +5563,23 @@ a.hero-banner__layout-el {
   border-radius: 12px;
 }
 
+/* A different tone than a deliverable line, instead of sitting the same
+   as the rest with only the small "Sin stock" badge to tell them apart —
+   it's $0 (see itemLinePrice), so it should also look like it, at a
+   glance, without reading every row's badge. */
+.order-status__item--outofstock {
+  background: var(--gray-100);
+  opacity: 0.7;
+}
+
+.order-status__item--outofstock img {
+  filter: grayscale(1);
+}
+
+.order-status__item--outofstock .order-status__item-price strong {
+  color: var(--gray-600);
+}
+
 .order-status__item img,
 .order-status__item-placeholder {
   width: 56px;
