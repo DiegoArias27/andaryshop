@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api/client'
-import type { PublicOrder } from '../api/types'
+import type { Collection, PublicOrder, PublicOrderItem, WholesaleTier } from '../api/types'
+import type { CartItem } from '../context/cart-context'
 import Header from '../components/layout/Header'
 import GoogleSignInButton, { GOOGLE_JUST_LOGGED_IN_KEY } from '../components/account/GoogleSignInButton'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
@@ -11,6 +12,7 @@ import { useToast } from '../hooks/useToast'
 import { liveStockForOrderItem } from '../utils/stock'
 import { BackIcon, CheckIcon, CloseIcon, CopyIcon, MinusIcon, PlusIcon, TrashIcon, WhatsappIcon } from '../components/icons'
 import { formatPrice } from '../utils/currency'
+import { getProductDiscountPrice, priceCart } from '../utils/pricing'
 
 // What actually shows here is the fulfillment stage (missing → pending →
 // packaging → delivered), not the plain status's pending/confirmed —
@@ -82,6 +84,15 @@ export default function OrderStatus() {
   const viewerTrackRef = useRef<HTMLDivElement>(null)
   const pendingViewerScroll = useRef<number | null>(null)
   const liveProducts = useLiveProducts()
+  // Only for repricing a surviving line below (see repricedPrices) — loaded
+  // once here instead of through useCartPricing since this page has no real
+  // cart, just this one order's own items.
+  const [wholesaleTiers, setWholesaleTiers] = useState<WholesaleTier[]>([])
+  const [pricingCollections, setPricingCollections] = useState<Collection[]>([])
+  useEffect(() => {
+    api.getWholesaleTiers().then(setWholesaleTiers).catch(() => {})
+    api.getCollections().then(setPricingCollections).catch(() => {})
+  }, [])
   // Self-service editor (quitar/ajustar cantidad, agregar un reemplazo del
   // catálogo — ver el plan) — the draft lives in OrderEditContext, not
   // local state, so it survives navigating away to the catalog/a product
@@ -110,6 +121,100 @@ export default function OrderStatus() {
     })
     return slides
   }, [order, liveProducts])
+
+  // Same "no longer has stock" boundary the backend's zeroStockVariantIds
+  // uses for this order's own `total` (orders.controller.js) — a confirmed
+  // order, or one that already reserved its own stock, never re-prices
+  // itself here either.
+  const outOfStockIndices = useMemo(() => {
+    const result = new Set<number>()
+    if (!order) return result
+    if (order.status !== 'pending' || (order.fulfillmentStatus ?? 'missing') !== 'missing') return result
+    order.items.forEach((item, index) => {
+      if (liveStockForOrderItem(liveProducts, item) === 0) result.add(index)
+    })
+    return result
+  }, [order, liveProducts])
+
+  // When part of this order's items have gone out of stock, a surviving
+  // line that was only cheap because of a bulk/Mayoreo bracket sized for
+  // the ORIGINAL quantity (e.g. 10 playeras) no longer qualifies once only
+  // 7 are actually deliverable — same recompute the admin's Orders.tsx
+  // does, pooled by category against the current wholesale_tiers/
+  // colecciones, using only the survivors' quantity (same engine as the
+  // cart/POS, see utils/pricing.ts). Keyed by item index (PublicOrderItem
+  // has no id of its own); only set where the recalculated price actually
+  // differs from what's stored.
+  const repricedPrices = useMemo(() => {
+    const result = new Map<number, number>()
+    if (!order || outOfStockIndices.size === 0) return result
+
+    const survivors: { index: number; item: PublicOrderItem }[] = []
+    order.items.forEach((item, index) => {
+      if (item.isGift || item.productId == null || outOfStockIndices.has(index)) return
+      survivors.push({ index, item })
+    })
+    if (survivors.length === 0) return result
+
+    const productById = new Map(liveProducts.map((p) => [p.id, p]))
+    const productCategories = new Map<number, number | null>()
+    const productDiscounts = new Map<number, number>()
+    for (const p of liveProducts) {
+      productCategories.set(p.id, p.category_id)
+      const discounted = getProductDiscountPrice(p)
+      if (discounted !== null) productDiscounts.set(p.id, discounted)
+    }
+
+    // priceCart only ever reads productId/price/quantity/isGift off a
+    // CartItem — the rest (slug/name/image/size/colorName/colorHex) is
+    // display-only data this page already has on hand elsewhere, so it's
+    // filled with harmless placeholders here rather than pulling in a
+    // whole real cart for a one-off recompute.
+    const cartItems: CartItem[] = survivors.map(({ item }) => {
+      const retail = productById.get(item.productId!)?.price
+      return {
+        productId: item.productId!,
+        slug: '',
+        name: item.name,
+        price: retail != null ? parseFloat(retail) : item.unitPrice,
+        image: item.image,
+        size: item.size ?? '',
+        colorName: item.colorName ?? '',
+        colorHex: '',
+        quantity: item.quantity,
+      }
+    })
+    const { pricedItems } = priceCart(cartItems, wholesaleTiers, pricingCollections, productDiscounts, productCategories)
+
+    survivors.forEach(({ index, item }, i) => {
+      const recalculated = pricedItems[i].effectivePrice
+      if (Math.abs(recalculated - item.unitPrice) > 0.005) result.set(index, recalculated)
+    })
+    return result
+  }, [order, outOfStockIndices, liveProducts, wholesaleTiers, pricingCollections])
+
+  function itemLinePrice(item: PublicOrderItem, index: number): number {
+    const unitPrice = repricedPrices.get(index) ?? item.unitPrice
+    return Math.max(0, unitPrice - item.discountAmount) * item.quantity
+  }
+
+  // Patches the backend's own total (already zeroing a truly-out-of-stock
+  // line, see orders.controller.js's orderRevenue) with the delta from any
+  // repriced survivor — cheaper than re-deriving the whole total client-side
+  // (order-level discount, gifts, etc. all stay exactly as the backend says).
+  const displayTotal = useMemo(() => {
+    if (!order) return 0
+    if (repricedPrices.size === 0) return order.total
+    let adjusted = order.total
+    order.items.forEach((item, index) => {
+      const newPrice = repricedPrices.get(index)
+      if (newPrice == null) return
+      const oldLineTotal = Math.max(0, item.unitPrice - item.discountAmount) * item.quantity
+      const newLineTotal = Math.max(0, newPrice - item.discountAmount) * item.quantity
+      adjusted += newLineTotal - oldLineTotal
+    })
+    return Math.max(0, adjusted)
+  }, [order, repricedPrices])
 
   function openViewer(itemIndex: number) {
     const idx = viewerSlides.findIndex((s) => s.itemIndex === itemIndex)
@@ -218,7 +323,16 @@ export default function OrderStatus() {
 
   function startEditingOrder() {
     if (!order) return
-    orderEdit.startEditing(order.token, order.id, order.items, order.fulfillmentStatus)
+    // Bakes in any repriced survivor (see repricedPrices) BEFORE handing
+    // items to the editor — save() below resubmits whatever unitPrice sits
+    // on each item as-is, so a customer who removes the out-of-stock lines
+    // here and saves must already be looking at the recalculated Mayoreo
+    // price for the rest, not the stale one from the original quantity.
+    const itemsForEdit = order.items.map((item, index) => {
+      const reprice = repricedPrices.get(index)
+      return reprice != null ? { ...item, unitPrice: reprice } : item
+    })
+    orderEdit.startEditing(order.token, order.id, itemsForEdit, order.fulfillmentStatus)
   }
 
   async function handleSaveOrderEdit() {
@@ -340,11 +454,16 @@ export default function OrderStatus() {
                             {short && (
                               <span className="badge badge--outofstock">{live === 0 ? 'Sin stock' : `Solo quedan ${live}`}</span>
                             )}
+                            {repricedPrices.has(i) && (
+                              <span className="tag-wholesale" title="Otra(s) prenda(s) de este pedido ya no tienen stock — el precio de mayoreo se recalculó para la cantidad que sí se puede entregar">
+                                Mayoreo recalculado
+                              </span>
+                            )}
                           </span>
                         </div>
                         <div className="order-status__item-price">
                           <span>x{item.quantity}</span>
-                          <strong>{formatPrice(Math.max(0, item.unitPrice - item.discountAmount) * item.quantity)}</strong>
+                          <strong>{formatPrice(itemLinePrice(item, i))}</strong>
                         </div>
                       </li>
                     )
@@ -353,7 +472,7 @@ export default function OrderStatus() {
 
                 <div className="order-status__total">
                   <span>Total</span>
-                  <strong>{formatPrice(order.total)}</strong>
+                  <strong>{formatPrice(displayTotal)}</strong>
                 </div>
                 <p className="order-status__date">Pedido el {formatDate(order.createdAt)}</p>
 
