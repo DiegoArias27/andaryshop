@@ -10,20 +10,13 @@ import { usePackageBuilder } from '../hooks/usePackageBuilder'
 import { useQuotes } from '../hooks/useQuotes'
 import type { SavedQuote } from '../context/quotes-context'
 
-/** Every category the calculator COULD show, in this order — matched by
- * slug against whatever `/api/categories` returns. A type only actually
- * renders once its matching category is effectively visible (show_in_nav
- * AND has real stock somewhere) — see visibleTypes below; a hidden or
- * currently-stockless one (e.g. Pants/Paq. 3 Boss before they have real
- * inventory) drops out of the calculator entirely instead of showing as a
- * quote-only, unpickable row. */
-const QUOTE_TYPES: { slug: string; label: string; note?: string }[] = [
-  { slug: 'playeras', label: 'Playeras' },
-  { slug: 'gorras', label: 'Gorras' },
-  { slug: 'sudaderas', label: 'Sudaderas' },
-  { slug: 'pants', label: 'Pants' },
-  { slug: 'paq-3-boss', label: 'Paq. 3 Boss', note: 'Cuenta como 3 pzas c/u' },
-]
+/** A hand-written footnote for a category whose quantity doesn't map 1:1
+ * to pieces — not a DB field (most categories need no note at all), so
+ * this stays a small manual lookup by slug instead; a category with no
+ * entry here just renders without one. */
+const QUOTE_TYPE_NOTES: Record<string, string> = {
+  'paq-3-boss': 'Cuenta como 3 pzas c/u',
+}
 
 /** The price for `totalQty` combined pieces, from whichever bracket it falls
  * into — same "shared pool" idea Mayoreo already uses elsewhere on the site
@@ -46,9 +39,7 @@ export default function Cotizador() {
   const [categories, setCategories] = useState<Category[]>([])
   const [tiers, setTiers] = useState<WholesaleTier[]>([])
   const [loading, setLoading] = useState(true)
-  const [quantities, setQuantities] = useState<Record<string, number>>(() =>
-    Object.fromEntries(QUOTE_TYPES.map((t) => [t.slug, 0]))
-  )
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
   const { startBuilding } = usePackageBuilder()
   const { quotes, saveQuote, deleteQuote } = useQuotes()
   const [activeQuoteId, setActiveQuoteId] = useState<string | null>(null)
@@ -66,18 +57,21 @@ export default function Cotizador() {
   }, [])
 
   const categoryBySlug = useMemo(() => new Map(categories.map((c) => [c.slug, c])), [categories])
-  // A category hidden (show_in_nav=0) or currently out of stock everywhere
-  // (has_stock=0) drops out of the calculator entirely — no field, no table
-  // column, no quote line — same effective-visibility rule the catalog
-  // itself uses (see Catalog.tsx), so the Cotizador never promises a price
-  // for something the shopper can't actually find or buy right now.
-  const visibleTypes = useMemo(
-    () => QUOTE_TYPES.filter((t) => {
-      const c = categoryBySlug.get(t.slug)
-      return !!c && !!c.show_in_nav && !!c.has_stock
-    }),
-    [categoryBySlug]
-  )
+  // A category hidden (show_in_nav=0), currently out of stock everywhere
+  // (has_stock=0), or with no Mayoreo tiers configured at all drops out of
+  // the calculator entirely — no field, no table column, no quote line —
+  // same effective-visibility rule the catalog itself uses (see
+  // Catalog.tsx), plus "there's actually a price to show." Derived straight
+  // from whatever `/api/categories`/`/api/wholesale-tiers` return (in the
+  // categories' own order) instead of a fixed list, so a brand-new category
+  // shows up here the moment it has tiers configured, with no further
+  // wiring needed.
+  const visibleTypes = useMemo(() => {
+    const categoryIdsWithTiers = new Set(tiers.map((t) => t.category_id).filter((id): id is number => id != null))
+    return categories
+      .filter((c) => !!c.show_in_nav && !!c.has_stock && categoryIdsWithTiers.has(c.id))
+      .map((c) => ({ slug: c.slug, label: c.name, note: QUOTE_TYPE_NOTES[c.slug] }))
+  }, [categories, tiers])
   const totalPieces = Object.values(quantities).reduce((sum, n) => sum + n, 0)
 
   function setQty(slug: string, raw: number) {
@@ -114,7 +108,7 @@ export default function Cotizador() {
   }
 
   function handleResumeQuote(quote: SavedQuote) {
-    setQuantities(Object.fromEntries(QUOTE_TYPES.map((t) => [t.slug, quote.quantities[t.slug] ?? 0])))
+    setQuantities({ ...quote.quantities })
     setActiveQuoteId(quote.id)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
