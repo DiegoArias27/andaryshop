@@ -5083,12 +5083,9 @@ a.hero-banner__layout-el {
 
 .confirm-order-modal__actions {
   display: flex;
+  flex-direction: column;
   gap: 10px;
   margin-top: 8px;
-}
-
-.confirm-order-modal__actions .btn {
-  flex: 1;
 }
 
 .size-modal__tutorial-btn {

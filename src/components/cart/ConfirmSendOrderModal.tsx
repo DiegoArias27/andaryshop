@@ -17,11 +17,11 @@ export default function ConfirmSendOrderModal({ onConfirm, onCancel }: { onConfi
           pedido quede confirmado — si cierras WhatsApp sin enviarlo, tu pedido no se procesará.
         </p>
         <div className="confirm-order-modal__actions">
-          <button type="button" className="btn btn--light" onClick={onCancel}>
-            Cancelar
-          </button>
-          <button type="button" className="btn btn--whatsapp" onClick={onConfirm}>
+          <button type="button" className="btn btn--whatsapp btn--block" onClick={onConfirm}>
             <WhatsappIcon /> Entendido, continuar
+          </button>
+          <button type="button" className="btn btn--ghost btn--block" onClick={onCancel}>
+            Cancelar
           </button>
         </div>
       </div>
