@@ -17,6 +17,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { getPromo } from '../utils/pricing'
 import { buildWhatsappNotifyUrl, buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder } from '../utils/whatsapp'
 import { CheckIcon, HeartIcon, MinusIcon, PlusIcon, TagIcon, WhatsappIcon } from '../components/icons'
+import ConfirmSendOrderModal from '../components/cart/ConfirmSendOrderModal'
 import NotFound from './NotFound'
 
 export interface EditCartItemState {
@@ -104,6 +105,7 @@ function ProductDetail({ slug }: { slug: string }) {
   const [colorTouched, setColorTouched] = useState(false)
   const [shakeSize, setShakeSize] = useState(false)
   const [shakeColor, setShakeColor] = useState(false)
+  const [confirmingQuickOrder, setConfirmingQuickOrder] = useState(false)
 
   useDocumentMeta({
     title: product?.name ?? 'Producto',
@@ -396,7 +398,19 @@ function ProductDetail({ slug }: { slug: string }) {
     navigate('/carrito')
   }
 
-  async function handleQuickOrder() {
+  // The "AVISARME" case (out of stock) goes straight through — it's a
+  // low-stakes "ping me when it's back" message, not a real sale, so the
+  // send-confirmation gate below only applies to an actual "PEDIR".
+  function handleQuickOrder() {
+    if (!product || !activeVariant) return
+    if (activeVariant.stock <= 0) {
+      runQuickOrder()
+      return
+    }
+    setConfirmingQuickOrder(true)
+  }
+
+  async function runQuickOrder() {
     if (!product || !activeVariant) return
     const isOut = activeVariant.stock <= 0
 
@@ -815,6 +829,15 @@ function ProductDetail({ slug }: { slug: string }) {
         </button>
       </div>
       </div>
+      {confirmingQuickOrder && (
+        <ConfirmSendOrderModal
+          onCancel={() => setConfirmingQuickOrder(false)}
+          onConfirm={() => {
+            setConfirmingQuickOrder(false)
+            runQuickOrder()
+          }}
+        />
+      )}
     </div>
   )
 }

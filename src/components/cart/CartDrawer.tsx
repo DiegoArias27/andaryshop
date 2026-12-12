@@ -16,6 +16,7 @@ import type { CartItem } from '../../context/cart-context'
 import { expandPricedItemForOrder, type PricedItem } from '../../utils/pricing'
 import type { EditCartItemState } from '../../pages/ProductDetail'
 import OrderLinkNotice from './OrderLinkNotice'
+import ConfirmSendOrderModal from './ConfirmSendOrderModal'
 
 export default function CartDrawer() {
   const { items, updateQuantity, removeItem, removeItems, drawerOpen, closeDrawer } = useCart()
@@ -40,6 +41,7 @@ export default function CartDrawer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.key])
   const [sentOrder, setSentOrder] = useState<RecordedOrder | null>(null)
+  const [confirmingOrder, setConfirmingOrder] = useState(false)
   // The cart emptying out while the drawer is still open (the last item
   // removed, quantity dropped to 0, or every item just got swept into a
   // sent order) leaves this component rendering null — see the early
@@ -292,11 +294,20 @@ export default function CartDrawer() {
           <Link to="/carrito" className="btn btn--light" onClick={closeDrawer}>
             Ver carrito completo
           </Link>
-          <button className="btn btn--whatsapp btn--block" onClick={handleSendOrder}>
+          <button className="btn btn--whatsapp btn--block" onClick={() => setConfirmingOrder(true)}>
             <WhatsappIcon /> ENVIAR PEDIDO
           </button>
         </div>
       </aside>
+      {confirmingOrder && (
+        <ConfirmSendOrderModal
+          onCancel={() => setConfirmingOrder(false)}
+          onConfirm={() => {
+            setConfirmingOrder(false)
+            handleSendOrder()
+          }}
+        />
+      )}
     </div>
   )
 }

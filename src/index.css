@@ -5081,6 +5081,16 @@ a.hero-banner__layout-el {
   color: var(--red);
 }
 
+.confirm-order-modal__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.confirm-order-modal__actions .btn {
+  flex: 1;
+}
+
 .size-modal__tutorial-btn {
   width: 100%;
   margin-top: 8px;

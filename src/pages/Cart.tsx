@@ -12,6 +12,7 @@ import { buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder, type
 import { groupByPackage } from '../utils/cartGroups'
 import Header from '../components/layout/Header'
 import OrderLinkNotice from '../components/cart/OrderLinkNotice'
+import ConfirmSendOrderModal from '../components/cart/ConfirmSendOrderModal'
 import { BackIcon, EditIcon, MinusIcon, PlusIcon, TrashIcon, WhatsappIcon } from '../components/icons'
 import type { CartItem } from '../context/cart-context'
 import { buildBreakdown, expandPricedItemForOrder, type PricedItem } from '../utils/pricing'
@@ -24,6 +25,7 @@ export default function Cart() {
   const customerDiscount = customer?.discountAmount ?? 0
   const [notes, setNotes] = useState('')
   const [sentOrder, setSentOrder] = useState<RecordedOrder | null>(null)
+  const [confirmingOrder, setConfirmingOrder] = useState(false)
   const navigate = useNavigate()
   const liveProducts = useLiveProducts()
   const { showToast } = useToast()
@@ -355,13 +357,22 @@ export default function Cart() {
                 .
               </p>
 
-              <button className="btn btn--whatsapp btn--block" onClick={handleSendOrder}>
+              <button className="btn btn--whatsapp btn--block" onClick={() => setConfirmingOrder(true)}>
                 <WhatsappIcon /> ENVIAR PEDIDO POR WHATSAPP
               </button>
             </div>
           </div>
         )}
       </div>
+      {confirmingOrder && (
+        <ConfirmSendOrderModal
+          onCancel={() => setConfirmingOrder(false)}
+          onConfirm={() => {
+            setConfirmingOrder(false)
+            handleSendOrder()
+          }}
+        />
+      )}
     </div>
   )
 }
