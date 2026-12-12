@@ -1,4 +1,4 @@
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import type { CartItem } from '../context/cart-context'
 
 /** Opens a blank tab synchronously (within the click handler, before any
@@ -74,16 +74,20 @@ export function buildWhatsappOrderUrl(notes: string, order?: RecordedOrder | nul
  * message (so the seller can match an incoming chat to the right row,
  * since two people ordering the same thing otherwise look identical in the
  * admin panel), the token becomes the /pedido/:token tracking link.
- * Best-effort: on failure returns null and the message just goes out
- * without either, since a logging hiccup must never block the customer's
- * actual WhatsApp message. Starts 'pending'; the admin confirms it (and
- * stock is deducted) from the panel. Takes the actually-charged unit price
- * per item (not item.price, which is only the raw catalog price — a
- * wholesale/collection/package discount can make the real price different)
- * so sales totals in the admin are accurate. An item already flagged
- * `preorder` (out of stock at add-time) is recorded as an availability
- * inquiry, not a real sale — shown distinctly in Pedidos and blocked from
- * confirming until restocked. */
+ * Best-effort: on a generic failure returns null and the message just goes
+ * out without either, since a logging hiccup must never block the
+ * customer's actual WhatsApp message. The one exception is
+ * 'ghost_orders_blocked' — the backend refusing because this IP's past
+ * orders never got a WhatsApp message either — which rethrows instead, so
+ * the caller can stop before ever opening WhatsApp and tell the customer
+ * why. Starts 'pending'; the admin confirms it (and stock is deducted) from
+ * the panel. Takes the actually-charged unit price per item (not
+ * item.price, which is only the raw catalog price — a wholesale/
+ * collection/package discount can make the real price different) so sales
+ * totals in the admin are accurate. An item already flagged `preorder` (out
+ * of stock at add-time) is recorded as an availability inquiry, not a real
+ * sale — shown distinctly in Pedidos and blocked from confirming until
+ * restocked. */
 export async function recordOrder(
   items: {
     item: CartItem
@@ -119,7 +123,8 @@ export async function recordOrder(
       notes: notes.trim() || undefined,
     })
     return { id, token }
-  } catch {
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'ghost_orders_blocked') throw err
     return null
   }
 }

@@ -10,6 +10,7 @@ import { useToast } from '../../hooks/useToast'
 import { variantStock } from '../../utils/stock'
 import { formatPrice } from '../../utils/currency'
 import { buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder, type RecordedOrder } from '../../utils/whatsapp'
+import { ApiError } from '../../api/client'
 import { groupByPackage } from '../../utils/cartGroups'
 import { CloseIcon, EditIcon, MinusIcon, PlusIcon, TrashIcon, WhatsappIcon } from '../icons'
 import type { CartItem } from '../../context/cart-context'
@@ -89,20 +90,27 @@ export default function CartDrawer() {
 
   async function handleSendOrder() {
     const whatsappTab = openWhatsappTab()
-    const order = await recordOrder(
-      pricedItems.flatMap((p) =>
-        expandPricedItemForOrder(p).map((seg) => ({
-          item: { ...seg.item, preorder: isOutOfStock(seg.item) },
-          unitPrice: seg.unitPrice,
-          quantity: seg.quantity,
-          collectionId: p.collectionId,
-          collectionName: p.collectionName,
-          tierKey: p.tierKey,
-          isGift: p.isGift,
-        }))
-      ),
-      ''
-    )
+    let order
+    try {
+      order = await recordOrder(
+        pricedItems.flatMap((p) =>
+          expandPricedItemForOrder(p).map((seg) => ({
+            item: { ...seg.item, preorder: isOutOfStock(seg.item) },
+            unitPrice: seg.unitPrice,
+            quantity: seg.quantity,
+            collectionId: p.collectionId,
+            collectionName: p.collectionName,
+            tierKey: p.tierKey,
+            isGift: p.isGift,
+          }))
+        ),
+        ''
+      )
+    } catch (err) {
+      whatsappTab?.close()
+      showToast(err instanceof ApiError ? err.message : 'No se pudo enviar tu pedido. Intenta de nuevo.')
+      return
+    }
     goToWhatsapp(whatsappTab, buildWhatsappOrderUrl('', order))
     setSentOrder(order)
     removeItems((item) => !isOutOfStock(item))

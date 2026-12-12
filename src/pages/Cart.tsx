@@ -9,6 +9,7 @@ import { useToast } from '../hooks/useToast'
 import { variantStock } from '../utils/stock'
 import { formatPrice } from '../utils/currency'
 import { buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder, type RecordedOrder } from '../utils/whatsapp'
+import { ApiError } from '../api/client'
 import { groupByPackage } from '../utils/cartGroups'
 import Header from '../components/layout/Header'
 import OrderLinkNotice from '../components/cart/OrderLinkNotice'
@@ -74,20 +75,27 @@ export default function Cart() {
     // "avísame" inquiry riding along in the same message (see the plain
     // AGOTADO card below instead of the old editable "pendientes de
     // disponibilidad" section).
-    const order = await recordOrder(
-      inStockItems.flatMap((p) =>
-        expandPricedItemForOrder(p).map((seg) => ({
-          item: seg.item,
-          unitPrice: seg.unitPrice,
-          quantity: seg.quantity,
-          collectionId: p.collectionId,
-          collectionName: p.collectionName,
-          tierKey: p.tierKey,
-          isGift: p.isGift,
-        }))
-      ),
-      notes
-    )
+    let order
+    try {
+      order = await recordOrder(
+        inStockItems.flatMap((p) =>
+          expandPricedItemForOrder(p).map((seg) => ({
+            item: seg.item,
+            unitPrice: seg.unitPrice,
+            quantity: seg.quantity,
+            collectionId: p.collectionId,
+            collectionName: p.collectionName,
+            tierKey: p.tierKey,
+            isGift: p.isGift,
+          }))
+        ),
+        notes
+      )
+    } catch (err) {
+      whatsappTab?.close()
+      showToast(err instanceof ApiError ? err.message : 'No se pudo enviar tu pedido. Intenta de nuevo.')
+      return
+    }
     goToWhatsapp(whatsappTab, buildWhatsappOrderUrl(notes, order))
     setSentOrder(order)
     // Only the sent, in-stock items leave the cart — an out-of-stock line

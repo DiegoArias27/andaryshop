@@ -16,6 +16,8 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { getPromo } from '../utils/pricing'
 import { buildWhatsappNotifyUrl, buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder } from '../utils/whatsapp'
+import { ApiError } from '../api/client'
+import { useToast } from '../hooks/useToast'
 import { CheckIcon, HeartIcon, MinusIcon, PlusIcon, TagIcon, WhatsappIcon } from '../components/icons'
 import ConfirmSendOrderModal from '../components/cart/ConfirmSendOrderModal'
 import NotFound from './NotFound'
@@ -72,6 +74,7 @@ function ProductDetail({ slug }: { slug: string }) {
   const isDesktop = useMediaQuery('(min-width: 1024px)')
   const navigate = useNavigate()
   const location = useLocation()
+  const { showToast } = useToast()
   const editItem = (location.state as EditCartItemState | null)?.editItem ?? null
   const editSelection = (location.state as EditSelectionState | null)?.editSelection ?? null
   const fromPackageCollection = (location.state as FromPackageCollectionState | null)?.fromPackageCollection ?? null
@@ -429,7 +432,14 @@ function ProductDetail({ slug }: { slug: string }) {
     // Opened synchronously so it isn't blocked by the popup blocker — its
     // location is filled in once the order comes back.
     const whatsappTab = openWhatsappTab()
-    const order = await recordOrder([{ item, unitPrice: parseFloat(product.price) }], '')
+    let order
+    try {
+      order = await recordOrder([{ item, unitPrice: parseFloat(product.price) }], '')
+    } catch (err) {
+      whatsappTab?.close()
+      showToast(err instanceof ApiError ? err.message : 'No se pudo enviar tu pedido. Intenta de nuevo.')
+      return
+    }
 
     if (isOut) {
       goToWhatsapp(whatsappTab, buildWhatsappNotifyUrl(order))

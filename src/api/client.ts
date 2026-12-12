@@ -38,6 +38,21 @@ const FRIENDLY_ERROR_MESSAGES: Record<string, string> = {
   'Internal server error': 'Algo salió mal de nuestro lado. Intenta de nuevo en unos segundos.',
 }
 
+// Carries the backend's stable `error` code (e.g. 'ghost_orders_blocked')
+// alongside the already-friendly message, for the rare caller that needs to
+// branch on WHICH error happened instead of just displaying it — a plain
+// Error only has `.message`, which is the display text, not a stable key.
+export class ApiError extends Error {
+  status: number
+  code?: string
+  constructor(message: string, status: number, code?: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+  }
+}
+
 function friendlyStatusMessage(status: number): string {
   if (status === 401) return 'Tu sesión expiró — inicia sesión de nuevo.'
   if (status === 404) return 'No encontramos lo que buscabas.'
@@ -64,7 +79,20 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     const rawMessage = body.error as string | undefined
-    throw new Error((rawMessage && FRIENDLY_ERROR_MESSAGES[rawMessage]) || rawMessage || friendlyStatusMessage(res.status))
+    // `body.message` (set by a handful of endpoints alongside a stable
+    // `error` code, e.g. createOrder's ghost_orders_blocked) is already
+    // written as the exact sentence to show the customer — takes priority
+    // over the raw `error` string, which is a code, not customer-facing
+    // text, for those cases.
+    const err = new ApiError(
+      (body.message as string | undefined) ||
+        (rawMessage && FRIENDLY_ERROR_MESSAGES[rawMessage]) ||
+        rawMessage ||
+        friendlyStatusMessage(res.status),
+      res.status,
+      rawMessage
+    )
+    throw err
   }
 
   if (res.status === 204) return undefined as T
