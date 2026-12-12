@@ -175,6 +175,10 @@ export const api = {
   // order has no way to retroactively attach to an account. See
   // Account.tsx's "Mis pedidos".
   getMyOrders: () => request<PublicOrder[]>('/orders/mine'),
+  // Guest equivalent of getMyOrders above — keyed by X-Device-Id (sent
+  // automatically, see getDeviceId) instead of an account, for Account.tsx's
+  // AuthGate.
+  getMyOrdersByDevice: () => request<PublicOrder[]>('/orders/mine-by-device'),
   // Public too, same token-is-the-authorization rule as getOrderByToken —
   // lets the customer edit their own still-pending order (quitar una
   // línea, bajar la cantidad, agregar un reemplazo) from OrderStatus.tsx's

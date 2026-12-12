@@ -13,6 +13,7 @@ import { liveStockForOrderItem } from '../utils/stock'
 import { BackIcon, CheckIcon, CloseIcon, CopyIcon, MinusIcon, PlusIcon, TrashIcon, WhatsappIcon } from '../components/icons'
 import { formatPrice } from '../utils/currency'
 import { getProductDiscountPrice, priceCart } from '../utils/pricing'
+import { buildWhatsappContactUrl } from '../utils/whatsapp'
 
 // What actually shows here is the fulfillment stage (missing → pending →
 // packaging → delivered), not the plain status's pending/confirmed —
@@ -52,15 +53,20 @@ const STAGE_HINTS: Record<DisplayStage, string> = {
 // hint above — most commonly confirmOrder's own "Stock insuficiente —
 // pide X, hay Y" message passed straight through, naming exactly which
 // item(s) ran out, not just "fue cancelado" with no explanation.
+// order.uncontacted only ever comes back true for a still-pending order
+// (see the backend's publicOrderFields), so this never fights the
+// cancelled-with-reason case above.
 function stageLabel(order: PublicOrder): string {
   if (order.status === 'cancelled' && order.cancelReason?.toLowerCase().includes('stock')) {
     return 'Sin stock disponible'
   }
+  if (order.uncontacted) return 'Sin contacto'
   return STAGE_LABELS[displayStage(order)]
 }
 
 function stageHint(order: PublicOrder): string {
   if (order.status === 'cancelled' && order.cancelReason) return order.cancelReason
+  if (order.uncontacted) return 'No nos ha llegado tu mensaje de WhatsApp — envíalo para que podamos procesar tu pedido.'
   return STAGE_HINTS[displayStage(order)]
 }
 
@@ -386,6 +392,16 @@ export default function OrderStatus() {
                 <Link to="/" className="btn btn--accent btn--sm">
                   Buscar un reemplazo en el catálogo
                 </Link>
+              )}
+              {order.uncontacted && (
+                <a
+                  href={buildWhatsappContactUrl(order.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--whatsapp btn--sm"
+                >
+                  <WhatsappIcon /> Enviar mensaje de WhatsApp
+                </a>
               )}
               {order.status === 'pending' &&
                 (order.fulfillmentStatus ?? 'missing') === 'missing' &&

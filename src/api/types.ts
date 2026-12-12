@@ -399,6 +399,12 @@ export interface PublicOrder {
   id: number
   token: string
   status: 'pending' | 'confirmed' | 'cancelled'
+  /** True once this pending order has gone stale (48h+) with no reaction and
+   * never even reached fulfillmentStatus past 'missing', or an admin flagged
+   * it by hand — same "WhatsApp message never arrived" signal as the
+   * admin's own "Sin contacto" badge. Shown on /pedido/:token as a nudge to
+   * actually send that message. */
+  uncontacted: boolean
   /** Shown instead of a bare "Cancelado" on /pedido/:token when present —
    * most commonly "no hay stock" for one of its items. Null for a
    * pending/confirmed order, or one cancelled before this field existed. */

@@ -30,18 +30,20 @@ function formatOrderDate(iso: string) {
   }
 }
 
-/** Only ever shows orders placed while actually logged in — createOrder
- * stamps customer_id from the auth header at creation time, and there's no
- * way to retroactively attach a guest order to an account afterward. */
-function MyOrdersSection() {
+/** Logged in, shows what's attached to the account (createOrder stamps
+ * customer_id from the auth header at creation time). Logged out, falls
+ * back to the guest's own orders by device (see getMyOrdersByDevice) —
+ * there's no way to retroactively attach a guest order to an account
+ * afterward except one-by-one via claimOrder, so this is the only way a
+ * guest ever sees a LIST of their own past orders instead of just the one
+ * /pedido/:token link each order's WhatsApp message carried. */
+function MyOrdersSection({ loggedIn }: { loggedIn: boolean }) {
   const [orders, setOrders] = useState<PublicOrder[] | null>(null)
 
   useEffect(() => {
-    api
-      .getMyOrders()
-      .then(setOrders)
-      .catch(() => setOrders([]))
-  }, [])
+    const request = loggedIn ? api.getMyOrders() : api.getMyOrdersByDevice()
+    request.then(setOrders).catch(() => setOrders([]))
+  }, [loggedIn])
 
   // Still loading — not shown yet at all, so there's no flash of the empty
   // state before the real list (if any) arrives.
@@ -132,7 +134,7 @@ function Profile() {
         </Link>
       </div>
 
-      <MyOrdersSection />
+      <MyOrdersSection loggedIn />
       <AppearanceSection />
       <SizePreferenceSection />
       <TourResetSection />
@@ -150,6 +152,7 @@ function AuthGate() {
       <h2 className="auth-card__title">Bienvenido</h2>
       <p className="auth-card__subtitle">Inicia sesión con tu cuenta de Google para guardar tu carrito y favoritos.</p>
       <GoogleSignInButton />
+      <MyOrdersSection loggedIn={false} />
       <AppearanceSection />
       <SizePreferenceSection />
       <TourResetSection />
