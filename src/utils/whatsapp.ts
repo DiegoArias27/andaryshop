@@ -129,6 +129,19 @@ export async function recordOrder(
   }
 }
 
+/** The reminder banner's own WhatsApp link (see UncontactedOrderBanner) —
+ * for an order the backend already knows never got its original message,
+ * so this one's wording asks the customer to reach out now instead of
+ * pretending it's a fresh "quiero hacer un pedido". No tracking link here on
+ * purpose: unlike buildWhatsappOrderUrl, this fires off nothing but the
+ * bare order id a stranger sharing the same IP could already see on the
+ * banner itself — the token stays server-side. */
+export function buildWhatsappContactUrl(orderId: number): string {
+  const phone = import.meta.env.VITE_WHATSAPP_NUMBER
+  const text = encodeURIComponent(`Hola! Quiero contactarles sobre mi pedido #${orderId}.`)
+  return `https://wa.me/${phone}?text=${text}`
+}
+
 /** A dedicated "notify me" message for an out-of-stock item — shorter and
  * clearly not an order, so the seller can tell it apart from a real pedido.
  * Still recorded in Pedidos (as a single preorder line) so it shows up

@@ -20,6 +20,7 @@ import Snowfall from './components/layout/Snowfall'
 import SantaSleigh from './components/layout/SantaSleigh'
 import CartBubble from './components/cart/CartBubble'
 import CartDrawer from './components/cart/CartDrawer'
+import UncontactedOrderBanner from './components/layout/UncontactedOrderBanner'
 import CotizadorBubble from './components/product/CotizadorBubble'
 import PackagePickerBar from './components/product/PackagePickerBar'
 import OrderEditBar from './components/product/OrderEditBar'
@@ -55,6 +56,7 @@ function Layout() {
 
   return (
     <div className="app-shell">
+      <UncontactedOrderBanner />
       <PullToRefresh />
       <GoogleLoginCallback />
       <Snowfall />

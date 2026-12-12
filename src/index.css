@@ -196,6 +196,31 @@ img {
   position: relative;
 }
 
+.uncontacted-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--red) 25%, transparent);
+}
+
+.uncontacted-banner p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--red);
+  flex: 1 1 260px;
+  max-width: 480px;
+}
+
+.uncontacted-banner__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .snowfall {
   position: fixed;
   inset: 0;

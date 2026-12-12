@@ -137,6 +137,10 @@ export const api = {
   getWholesaleTiers: () => request<WholesaleTier[]>('/wholesale-tiers'),
   getPageLayout: (page: PageLayoutPage) => request<PageLayoutEntry[]>(`/page-layouts/${page}`),
 
+  // Public, keyed only by the caller's own IP — see UncontactedOrderBanner.
+  // undefined (a 204) means no reminder to show.
+  getMyUncontactedOrder: () => request<{ id: number } | undefined>('/orders/my-uncontacted'),
+
   // Recorded automatically whenever "Enviar pedido por WhatsApp" is
   // clicked (guest or logged in) — see admin's Pedidos page.
   createOrder: (data: {
