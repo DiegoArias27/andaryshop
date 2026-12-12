@@ -16,6 +16,7 @@ import type { CartItem } from '../context/cart-context'
 import type { FavoriteProduct } from '../context/favorites-context'
 import type { SavedQuote } from '../context/quotes-context'
 import type { CatalogFilters } from '../context/catalog-filters-context'
+import { getDeviceId } from '../utils/deviceId'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000/api'
 const CUSTOMER_TOKEN_KEY = 'andary-customer-token'
@@ -65,6 +66,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = localStorage.getItem(CUSTOMER_TOKEN_KEY)
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    // Sent on every call — harmless where the backend ignores it, and
+    // createOrder/getMyUncontactedOrder are the only two that read it (see
+    // getDeviceId).
+    'X-Device-Id': getDeviceId(),
     ...(options?.headers as Record<string, string> | undefined),
   }
   if (token) headers.Authorization = `Bearer ${token}`
