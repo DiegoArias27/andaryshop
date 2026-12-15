@@ -11,10 +11,9 @@ export default function ConfirmSendOrderModal({ onConfirm, onCancel }: { onConfi
   return (
     <div className="size-modal-overlay" onClick={onCancel} data-no-pull-refresh>
       <div className="size-modal confirm-order-modal" onClick={(e) => e.stopPropagation()}>
-        <h2>Antes de enviar tu pedido</h2>
-        <p className="size-modal__hint">
-          Va a abrirse WhatsApp con tu pedido ya escrito. <strong>Debes enviar ese mensaje</strong> para que tu
-          pedido quede confirmado — si cierras WhatsApp sin enviarlo, tu pedido no se procesará.
+        <h2>Esto no es opcional</h2>
+        <p className="confirm-order-modal__warning">
+          Se va a abrir WhatsApp. <strong>Si no envías ese mensaje, tu pedido no se procesará.</strong>
         </p>
         <div className="confirm-order-modal__actions">
           <button type="button" className="btn btn--whatsapp btn--block" onClick={onConfirm}>

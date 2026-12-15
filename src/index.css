@@ -5106,6 +5106,18 @@ a.hero-banner__layout-el {
   color: var(--red);
 }
 
+.confirm-order-modal__warning {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--red) 25%, transparent);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+
 .confirm-order-modal__actions {
   display: flex;
   flex-direction: column;
