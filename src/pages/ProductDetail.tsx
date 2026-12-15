@@ -820,7 +820,7 @@ function ProductDetail({ slug }: { slug: string }) {
                 'AGOTADO · AVISARME'
               )
             ) : maxedInCart ? (
-              'YA TIENES TODO EL STOCK EN TU CARRITO'
+              'SIN MÁS STOCK'
             ) : added ? (
               <>
                 <CheckIcon /> AGREGADO
