@@ -51,18 +51,21 @@ export function CartIcon(props: IconProps) {
   )
 }
 
-/** CartIcon with a "+" badge in the freed top-right corner — used where the
- * cart action needs to read as "add" without a text label (e.g. the product
- * page's footer button, once it's icon-only). */
+/** Same layout as the classic "add to shopping cart" glyph (Material
+ * Icons' add_shopping_cart) — a "+" above-left of the cart — redrawn as a
+ * line icon to match the rest of this set, instead of embedding that
+ * icon's own filled artwork directly. Used where the cart action needs to
+ * read as "add" without a text label (e.g. the product page's footer
+ * button, once it's icon-only). */
 export function CartAddIcon(props: IconProps) {
   return (
     <svg {...base} {...props}>
-      <g transform="scale(0.72) translate(0,8.4)">
+      <path d="M4.2 1.5v6M1.2 4.2h6" />
+      <g transform="scale(0.8) translate(4,4)">
         <circle cx="9" cy="20" r="1.3" fill="currentColor" stroke="none" />
         <circle cx="18" cy="20" r="1.3" fill="currentColor" stroke="none" />
         <path d="M2.5 3.5h2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.5h9.1a1.8 1.8 0 0 0 1.8-1.4L21.5 8H6" />
       </g>
-      <path d="M19 2v7M15.5 5.5h7" />
     </svg>
   )
 }
