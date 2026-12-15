@@ -15,6 +15,7 @@ import { usePulseDirection } from '../hooks/usePulseDirection'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useDocumentMeta } from '../hooks/useDocumentMeta'
 import { getPromo } from '../utils/pricing'
+import { playWarningSound } from '../utils/sound'
 import { buildWhatsappNotifyUrl, buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder } from '../utils/whatsapp'
 import { ApiError } from '../api/client'
 import { useToast } from '../hooks/useToast'
@@ -410,6 +411,7 @@ function ProductDetail({ slug }: { slug: string }) {
       runQuickOrder()
       return
     }
+    playWarningSound()
     setConfirmingQuickOrder(true)
   }
 

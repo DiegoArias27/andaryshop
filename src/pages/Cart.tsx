@@ -7,6 +7,7 @@ import { useLiveProducts } from '../hooks/useLiveProducts'
 import { usePulseDirection } from '../hooks/usePulseDirection'
 import { useToast } from '../hooks/useToast'
 import { variantStock } from '../utils/stock'
+import { playWarningSound } from '../utils/sound'
 import { formatPrice } from '../utils/currency'
 import { buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder, type RecordedOrder } from '../utils/whatsapp'
 import { ApiError } from '../api/client'
@@ -365,7 +366,13 @@ export default function Cart() {
                 .
               </p>
 
-              <button className="btn btn--whatsapp btn--block" onClick={() => setConfirmingOrder(true)}>
+              <button
+                className="btn btn--whatsapp btn--block"
+                onClick={() => {
+                  playWarningSound()
+                  setConfirmingOrder(true)
+                }}
+              >
                 <WhatsappIcon /> ENVIAR PEDIDO POR WHATSAPP
               </button>
             </div>
