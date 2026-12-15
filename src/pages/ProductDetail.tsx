@@ -18,7 +18,7 @@ import { getPromo } from '../utils/pricing'
 import { buildWhatsappNotifyUrl, buildWhatsappOrderUrl, goToWhatsapp, openWhatsappTab, recordOrder } from '../utils/whatsapp'
 import { ApiError } from '../api/client'
 import { useToast } from '../hooks/useToast'
-import { CheckIcon, HeartIcon, MinusIcon, PlusIcon, TagIcon, WhatsappIcon } from '../components/icons'
+import { CartAddIcon, CheckIcon, HeartIcon, MinusIcon, PlusIcon, TagIcon, WhatsappIcon } from '../components/icons'
 import ConfirmSendOrderModal from '../components/cart/ConfirmSendOrderModal'
 import NotFound from './NotFound'
 
@@ -802,9 +802,12 @@ function ProductDetail({ slug }: { slug: string }) {
           </button>
         ) : (
           <button
-            className={`btn btn--primary ${outOfStock ? 'btn--outofstock' : ''}`}
+            className={`btn btn--primary ${outOfStock ? 'btn--outofstock' : ''} ${
+              !outOfStock && !maxedInCart && !added ? 'btn--icon-only' : ''
+            }`}
             onClick={handleAddToCart}
             disabled={maxedInCart}
+            aria-label={!outOfStock && !maxedInCart && !added ? 'Añadir al carrito' : undefined}
           >
             {outOfStock ? (
               added ? (
@@ -821,13 +824,14 @@ function ProductDetail({ slug }: { slug: string }) {
                 <CheckIcon /> AGREGADO
               </>
             ) : (
-              'AÑADIR AL CARRITO'
+              <CartAddIcon aria-hidden="true" />
             )}
           </button>
         )}
         {!buildingForThisProduct && !orderEdit.active && (
           <button className="btn btn--whatsapp btn--sm" onClick={handleQuickOrder}>
-            <WhatsappIcon /> <span className="btn--whatsapp__label">{outOfStock ? 'AVISARME' : 'PEDIR'}</span>
+            <WhatsappIcon />{' '}
+            <span className="btn--whatsapp__label">{outOfStock ? 'AVISARME' : 'Enviar pedido'}</span>
           </button>
         )}
         <button

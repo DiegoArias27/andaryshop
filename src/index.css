@@ -3452,6 +3452,19 @@ a.hero-banner__layout-el {
   padding: 14px 8px;
 }
 
+/* The plain "add to cart" state collapses to an icon-only circle (same
+   footprint as the favorite button) instead of a full pill, so the
+   WhatsApp button next to it has the room to show its own label at full
+   size. Every OTHER state of this same button (out of stock, maxed out,
+   "agregado" confirmation) still needs its longer text, so this modifier
+   is only applied for that one state, not the button as a whole. */
+.detail-footer .btn--icon-only {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+}
+
 @media (min-width: 1024px) {
   .detail-footer .btn--primary {
     font-size: 16px;
@@ -3459,19 +3472,12 @@ a.hero-banner__layout-el {
   }
 }
 
-/* The WhatsApp button's "PEDIR"/"AVISARME" text is nice-to-have, but on a
-   narrow phone it eats width the primary "Añadir al carrito" button badly
-   needs — the WhatsApp icon alone is already a clear, recognizable action,
-   so the label only shows once there's enough room for everything to
-   breathe (roughly tablet width and up). */
-.detail-footer .btn--whatsapp__label {
-  display: none;
-}
-
-@media (min-width: 420px) {
-  .detail-footer .btn--whatsapp__label {
-    display: inline;
-  }
+/* Now the main footer CTA — the "add to cart" button next to it is an
+   icon-only circle (see .btn--icon-only above), freeing up the row for
+   this one to grow and show its "Enviar pedido"/"Avisarme" label at every
+   width instead of hiding it on narrow phones. */
+.detail-footer .btn--whatsapp.btn--sm {
+  flex: 1;
 }
 
 .btn--sm {
@@ -5107,7 +5113,7 @@ a.hero-banner__layout-el {
 }
 
 .confirm-order-modal__warning {
-  font-size: 15px;
+  font-size: 18px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--red);
