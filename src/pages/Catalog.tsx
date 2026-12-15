@@ -50,6 +50,18 @@ function resolveAutoSize(filterSize: string | null, product: Product, sizeByCate
 
 const SECTION_PREVIEW_CAP = 12
 
+// ProductsSection fully remounts going to a product's detail page and back
+// (different route), which reset `products`/`loading` to empty/true on
+// every single return — a blank skeleton flash where a native app (or one
+// using the back-forward cache) would just show the screen as it was
+// instantly. Keyed by the same per-view key as usePersistedVisibleCount
+// below, so the very first render after a remount can seed `products` with
+// what's already known instead of starting empty; the fetch effect still
+// runs underneath to keep it fresh (shuffleNewFirst's weights are stable
+// for the session, so overwriting with the refetched result never visibly
+// reorders anything the shopper is already looking at).
+const productsCache = new Map<string, Product[]>()
+
 /** How many cards a "Ver más" grid shows, persisted in sessionStorage under
  * `key` instead of plain useState — ProductsSection fully remounts on a
  * back/forward navigation to/from a product's detail page (different
@@ -977,8 +989,8 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
     return () => ro.disconnect()
   }, [])
 
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+  const [products, setProducts] = useState<Product[]>(() => productsCache.get(visibleCountKey) ?? [])
+  const [loading, setLoading] = useState(() => !productsCache.has(visibleCountKey))
   const [error, setError] = useState<string | null>(null)
   // True while the restore effect below is actively re-applying a saved
   // scroll position — the save-listener uses this to ignore the 'scroll'
@@ -1247,6 +1259,11 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
 
   useEffect(() => {
     let ignore = false
+    // Captured before the fetch starts — once cached data is already on
+    // screen, a failure here is a silent background refresh, not the
+    // shopper's first load of this view; surfacing an error would hide
+    // the (still perfectly fine) grid they're already looking at.
+    const hadCache = productsCache.has(visibleCountKey)
 
     api
       .getProducts(category ? { category } : {})
@@ -1260,19 +1277,21 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
         // categories or comes back from a product within the same visit.
         // "Nuevo modelo" products lead the list (randomized among
         // themselves), the rest follow, also shuffled.
-        setProducts(shuffleNewFirst(data))
+        const shuffled = shuffleNewFirst(data)
+        productsCache.set(visibleCountKey, shuffled)
+        setProducts(shuffled)
         setLoading(false)
       })
       .catch((err) => {
         if (ignore) return
-        setError(err.message)
+        if (!hadCache) setError(err.message)
         setLoading(false)
       })
 
     return () => {
       ignore = true
     }
-  }, [category])
+  }, [category, visibleCountKey])
 
   // The Talla filter groups its sizes by category so a saved per-category
   // preference (see SizePreferenceModal) reads the same way here as it does
