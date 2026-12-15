@@ -51,21 +51,14 @@ export function CartIcon(props: IconProps) {
   )
 }
 
-/** Same layout as the classic "add to shopping cart" glyph (Material
- * Icons' add_shopping_cart) — a "+" above-left of the cart — redrawn as a
- * line icon to match the rest of this set, instead of embedding that
- * icon's own filled artwork directly. Used where the cart action needs to
- * read as "add" without a text label (e.g. the product page's footer
- * button, once it's icon-only). */
+/** Google's Material Icons "add_shopping_cart" glyph verbatim (filled
+ * style, not an outline like the rest of this set) — used where the cart
+ * action needs to read as "add" without a text label (e.g. the product
+ * page's footer button, once it's icon-only). */
 export function CartAddIcon(props: IconProps) {
   return (
-    <svg {...base} {...props}>
-      <path d="M4.2 1.5v6M1.2 4.2h6" />
-      <g transform="scale(0.8) translate(4,4)">
-        <circle cx="9" cy="20" r="1.3" fill="currentColor" stroke="none" />
-        <circle cx="18" cy="20" r="1.3" fill="currentColor" stroke="none" />
-        <path d="M2.5 3.5h2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.5h9.1a1.8 1.8 0 0 0 1.8-1.4L21.5 8H6" />
-      </g>
+    <svg width={22} height={22} viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <path d="M11 9h2V6h3V4h-3V1h-2v3H8v2h3v3zm-4 9c-1.1 0-1.99.9-1.99 2S5.9 22 7 22s2-.9 2-2-.9-2-2-2zm10 0c-1.1 0-1.99.9-1.99 2s.89 2 1.99 2 2-.9 2-2-.9-2-2-2zm-9.83-3.25l.03-.12.9-1.63h7.45c.75 0 1.41-.41 1.75-1.03l3.86-7.01L19.42 4h-.01l-1.1 2-2.76 5H8.53l-.13-.27L6.16 6l-.95-2-.94-2H1v2h2l3.6 7.59-1.35 2.45c-.16.28-.25.61-.25.96 0 1.1.9 2 2 2h12v-2H7.42c-.13 0-.25-.11-.25-.25z" />
     </svg>
   )
 }
