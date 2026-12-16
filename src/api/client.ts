@@ -9,6 +9,7 @@ import type {
   PageLayoutPage,
   Product,
   PublicOrder,
+  SizeOption,
   WholesaleTier,
 } from './types'
 import type { Customer } from '../context/customer-auth-context'
@@ -117,6 +118,7 @@ export const api = {
   getCategories: () => request<Category[]>('/categories'),
   getPackagesTile: () => request<PackagesTile>('/packages-tile'),
   getBrands: () => request<Brand[]>('/brands'),
+  getSizeOptions: () => request<SizeOption[]>('/size-options'),
 
   getProducts: (query: ProductQuery = {}) => {
     const params = new URLSearchParams()

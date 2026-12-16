@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Link, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import { compareSizes } from '../utils/sizes'
+import { useSizeOrder } from '../hooks/useSizeOrder'
 import type {
   Banner,
   Category,
@@ -934,6 +935,10 @@ interface ProductsSectionProps {
    * belongs to at least one package/collection instead of one category_id. */
   packagesOnly: boolean
   onSelectPackages: () => void
+  /** The admin's own Catálogo → Tallas order (see useSizeOrder) — fetched
+   * once by Catalog itself, same as categories above, instead of re-fetched
+   * on every remount this component already gets (see productsCache). */
+  sizeOrder: string[]
 }
 
 /** A short, generic tagline per category slug for CategoryShowcase's tiles —
@@ -944,7 +949,15 @@ const CATEGORY_TAGLINES: Record<string, string> = {
   gorras: 'El detalle que lo cambia todo.',
 }
 
-function ProductsSection({ category, categoryName, categories, onSelectCategory, packagesOnly, onSelectPackages }: ProductsSectionProps) {
+function ProductsSection({
+  category,
+  categoryName,
+  categories,
+  onSelectCategory,
+  packagesOnly,
+  onSelectPackages,
+  sizeOrder,
+}: ProductsSectionProps) {
   // This component remounts (fresh mount, not just a re-render) whenever
   // the active category/Paquetes changes — see its `key` in Catalog below —
   // but remounting never touches the browser's own scroll position, so
@@ -1307,9 +1320,9 @@ function ProductsSection({ category, categoryName, categories, onSelectCategory,
       byCategory.set(p.category_slug, entry)
     }
     return [...byCategory.values()]
-      .map((g) => ({ label: g.label, slug: g.slug, options: [...g.sizes].sort(compareSizes) }))
+      .map((g) => ({ label: g.label, slug: g.slug, options: [...g.sizes].sort((a, b) => compareSizes(a, b, sizeOrder)) }))
       .sort((a, b) => a.label.localeCompare(b.label))
-  }, [products])
+  }, [products, sizeOrder])
 
   const availableBrands = useMemo(() => {
     const set = new Set<string>()
@@ -1764,6 +1777,7 @@ export default function Catalog() {
   const packagesOnly = searchParams.get('paquetes') === '1'
 
   const [categories, setCategories] = useState<Category[]>([])
+  const sizeOrder = useSizeOrder()
 
   useEffect(() => {
     api
@@ -1814,6 +1828,7 @@ export default function Catalog() {
         onSelectCategory={handleSelectCategory}
         packagesOnly={packagesOnly}
         onSelectPackages={handleSelectPackages}
+        sizeOrder={sizeOrder}
       />
     </div>
   )

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../components/layout/Header'
 import GoogleSignInButton from '../components/account/GoogleSignInButton'
 import { api } from '../api/client'
 import { compareSizes } from '../utils/sizes'
+import { useSizeOrder } from '../hooks/useSizeOrder'
 import type { Category, PublicOrder } from '../api/types'
 import { formatPrice } from '../utils/currency'
 import { useCustomerAuth } from '../hooks/useCustomerAuth'
@@ -168,7 +169,8 @@ function AuthGate() {
 function SizePreferenceSection() {
   const { sizeByCategory, setSizeForCategory } = useSizePreference()
   const [categories, setCategories] = useState<Category[]>([])
-  const [sizesByCategory, setSizesByCategory] = useState<Record<string, string[]> | null>(null)
+  const [rawSizesByCategory, setRawSizesByCategory] = useState<Record<string, string[]> | null>(null)
+  const sizeOrder = useSizeOrder()
 
   useEffect(() => {
     Promise.all([api.getCategories(), api.getProducts()])
@@ -181,11 +183,20 @@ function SizePreferenceSection() {
           for (const v of p.variants) set.add(v.size)
         }
         const result: Record<string, string[]> = {}
-        for (const [slug, sizes] of Object.entries(seen)) result[slug] = [...sizes].sort(compareSizes)
-        setSizesByCategory(result)
+        for (const [slug, sizes] of Object.entries(seen)) result[slug] = [...sizes]
+        setRawSizesByCategory(result)
       })
-      .catch(() => setSizesByCategory({}))
+      .catch(() => setRawSizesByCategory({}))
   }, [])
+
+  const sizesByCategory = useMemo(() => {
+    if (!rawSizesByCategory) return null
+    const result: Record<string, string[]> = {}
+    for (const [slug, sizes] of Object.entries(rawSizesByCategory)) {
+      result[slug] = [...sizes].sort((a, b) => compareSizes(a, b, sizeOrder))
+    }
+    return result
+  }, [rawSizesByCategory, sizeOrder])
 
   if (!sizesByCategory) return null
   const categoriesWithSizes = categories.filter((c) => (sizesByCategory[c.slug]?.length ?? 0) > 0)
