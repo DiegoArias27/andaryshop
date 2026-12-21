@@ -2209,21 +2209,23 @@ a.hero-banner__layout-el {
   gap: 22px;
 }
 
+/* Filled with --black/--white (not a transparent/ghost outline) so it's
+   always the inverse of the page behind it — a solid dark pill in light
+   mode, a solid light pill in dark mode — instead of just blending in. */
 .see-more-btn {
   align-self: center;
   margin-top: 4px;
   padding: 10px 26px;
   border-radius: 999px;
-  border: 1px solid var(--gray-200);
+  border: none;
   font-size: 16px;
   font-weight: 700;
-  color: var(--black);
-  background: transparent;
+  color: var(--white);
+  background: var(--black);
 }
 
 .see-more-btn:hover {
-  border-color: var(--black);
-  background: rgba(var(--black-rgb), 0.045);
+  box-shadow: 0 6px 18px rgba(var(--black-rgb), 0.22);
 }
 
 @media (min-width: 640px) {
