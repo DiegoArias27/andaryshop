@@ -1336,7 +1336,9 @@ function ProductsSection({
   const availableBrands = useMemo(() => {
     const set = new Set<string>()
     products.forEach((p) => {
-      if (p.brand_name) set.add(p.brand_name)
+      // A brand whose only matches here are fully sold out would just be a
+      // filter chip that leads to an empty grid — leave it out instead.
+      if (p.brand_name && p.variants.some((v) => v.stock > 0)) set.add(p.brand_name)
     })
     return [...set].sort()
   }, [products])
