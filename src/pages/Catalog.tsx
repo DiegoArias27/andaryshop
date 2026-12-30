@@ -43,10 +43,18 @@ import type { SizePreferences } from '../context/size-preference-context'
 
 /** The size to auto-pick for this exact product's quick-add: an explicit
  * Talla filter always wins (an in-session choice already made); otherwise
- * fall back to the customer's saved per-category preference, if any. */
-function resolveAutoSize(filterSize: string | null, product: Product, sizeByCategory: SizePreferences): string | null {
-  if (filterSize) return filterSize
-  return product.category_slug ? (sizeByCategory[product.category_slug] ?? null) : null
+ * fall back to the customer's saved per-category preference, if any. With
+ * exactly one Talla box checked that's the unambiguous answer; with two or
+ * more there's no single size to prefer, but a saved preference outside
+ * that selection must NOT win either — the shopper just filtered FOR a
+ * specific set of sizes, so showing some other, unselected size as already
+ * "chosen" on the card (as happened picking L+S and getting an XS-colored
+ * preference back) would ignore the very choice they just made. */
+function resolveAutoSize(selectedSizes: string[], product: Product, sizeByCategory: SizePreferences): string | null {
+  if (selectedSizes.length === 1) return selectedSizes[0]
+  const preferred = product.category_slug ? (sizeByCategory[product.category_slug] ?? null) : null
+  if (selectedSizes.length > 1) return preferred && selectedSizes.includes(preferred) ? preferred : null
+  return preferred
 }
 
 const SECTION_PREVIEW_CAP = 12
@@ -465,10 +473,6 @@ function CollectionSection({
     return inStock && sizeOk && brandOk
   })
 
-  // A single active Talla filter counts as an explicit size choice already
-  // made — quick-add only still needs a color tap after that.
-  const filterSize = selectedSizes.length === 1 ? selectedSizes[0] : null
-
   // For a fixed bundle deal ("10 piezas por $X"), one click should add
   // exactly bundle_qty units — cycling through the collection's products
   // (each one's first in-stock variant) so the mix is spread out rather
@@ -696,7 +700,7 @@ function CollectionSection({
                 key={p.id}
                 product={toCardData(p)}
                 rawProduct={p}
-                autoSize={resolveAutoSize(filterSize, p, sizeByCategory)}
+                autoSize={resolveAutoSize(selectedSizes, p, sizeByCategory)}
                 packageCollection={isPackage ? collection : undefined}
               />
             ))}
@@ -1199,9 +1203,6 @@ function ProductsSection({
     setSearchVisible(SECTION_PREVIEW_CAP)
   }, [searchTerm, setSearchVisible])
   const { activeCollection, activePart, isInActiveCollection, comboPartProgress, packagesFor } = usePackageBuilder()
-  // A single active Talla filter counts as an explicit size choice already
-  // made — quick-add only still needs a color tap after that.
-  const filterSize = selectedSizes.length === 1 ? selectedSizes[0] : null
   const highlightSlugs = activeCollection
     ? relevantCategorySlugs(activeCollection, categories, comboPartProgress, activePart)
     : undefined
@@ -1408,7 +1409,7 @@ function ProductsSection({
               key={p.id}
               product={toCardData(p)}
               rawProduct={p}
-              autoSize={resolveAutoSize(filterSize, p, sizeByCategory)}
+              autoSize={resolveAutoSize(selectedSizes, p, sizeByCategory)}
             />
           ))}
         </div>
@@ -1579,7 +1580,7 @@ function ProductsSection({
                 <>
                   <div className="product-grid">
                     {filteredProducts.slice(0, searchVisible).map((p) => (
-                      <ProductCard key={p.id} product={toCardData(p)} rawProduct={p} autoSize={resolveAutoSize(filterSize, p, sizeByCategory)} />
+                      <ProductCard key={p.id} product={toCardData(p)} rawProduct={p} autoSize={resolveAutoSize(selectedSizes, p, sizeByCategory)} />
                     ))}
                   </div>
                   {filteredProducts.length > searchVisible && (
@@ -1750,7 +1751,7 @@ function ProductsSection({
                 <>
                   <div className="product-grid">
                     {filteredProducts.slice(0, categoryVisible).map((p) => (
-                      <ProductCard key={p.id} product={toCardData(p)} rawProduct={p} autoSize={resolveAutoSize(filterSize, p, sizeByCategory)} />
+                      <ProductCard key={p.id} product={toCardData(p)} rawProduct={p} autoSize={resolveAutoSize(selectedSizes, p, sizeByCategory)} />
                     ))}
                   </div>
                   {filteredProducts.length > categoryVisible && (
