@@ -44,17 +44,25 @@ import type { SizePreferences } from '../context/size-preference-context'
 /** The size to auto-pick for this exact product's quick-add: an explicit
  * Talla filter always wins (an in-session choice already made); otherwise
  * fall back to the customer's saved per-category preference, if any. With
- * exactly one Talla box checked that's the unambiguous answer; with two or
- * more there's no single size to prefer, but a saved preference outside
- * that selection must NOT win either — the shopper just filtered FOR a
- * specific set of sizes, so showing some other, unselected size as already
- * "chosen" on the card (as happened picking L+S and getting an XS-colored
- * preference back) would ignore the very choice they just made. */
+ * exactly one Talla box checked that's the unambiguous answer. With two or
+ * more, this product is only in the list at all because it has at least one
+ * of them in stock (the caller already filtered on that) — pick whichever
+ * checked size it actually has (the saved preference wins the tie only if
+ * IT is one of those). Leaving this null here would NOT fall through to "no
+ * auto-pick": ProductCard has its own, separate fallback straight to the
+ * raw saved preference whenever it gets no usable autoSize, which doesn't
+ * know the filter was ever multi-select — so it could still preselect a
+ * size outside the checked set (e.g. checking S+L and getting an unrelated
+ * saved XS preselected on a product that only has XS+S). */
 function resolveAutoSize(selectedSizes: string[], product: Product, sizeByCategory: SizePreferences): string | null {
   if (selectedSizes.length === 1) return selectedSizes[0]
-  const preferred = product.category_slug ? (sizeByCategory[product.category_slug] ?? null) : null
-  if (selectedSizes.length > 1) return preferred && selectedSizes.includes(preferred) ? preferred : null
-  return preferred
+  if (selectedSizes.length > 1) {
+    const matching = selectedSizes.filter((s) => product.variants.some((v) => v.size === s && v.stock > 0))
+    if (matching.length === 0) return null
+    const preferred = product.category_slug ? sizeByCategory[product.category_slug] : null
+    return preferred && matching.includes(preferred) ? preferred : matching[0]
+  }
+  return product.category_slug ? (sizeByCategory[product.category_slug] ?? null) : null
 }
 
 const SECTION_PREVIEW_CAP = 12
