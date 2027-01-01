@@ -16,8 +16,6 @@ import Footer from './components/layout/Footer'
 import PullToRefresh from './components/layout/PullToRefresh'
 import ScrollToTopButton from './components/layout/ScrollToTopButton'
 import ScrollToTopOnNavigate from './components/layout/ScrollToTopOnNavigate'
-import Snowfall from './components/layout/Snowfall'
-import SantaSleigh from './components/layout/SantaSleigh'
 import CartBubble from './components/cart/CartBubble'
 import CartDrawer from './components/cart/CartDrawer'
 import UncontactedOrderBanner from './components/layout/UncontactedOrderBanner'
@@ -59,8 +57,6 @@ function Layout() {
       <UncontactedOrderBanner />
       <PullToRefresh />
       <GoogleLoginCallback />
-      <Snowfall />
-      <SantaSleigh />
       <ScrollToTopOnNavigate />
       <main className={hideBottomNav ? 'app-main app-main--full' : 'app-main'}>
         <div className="route-content">

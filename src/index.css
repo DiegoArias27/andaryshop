@@ -221,144 +221,6 @@ img {
   gap: 6px;
 }
 
-.snowfall {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.snowfall__flake {
-  position: absolute;
-  top: -10%;
-  /* A fixed icy blue rather than --black/--white — those are "ink"/"paper"
-     tokens that flip in dark mode, which would turn these solid black
-     (invisible against a dark background) instead of staying a soft,
-     theme-independent glow either way. */
-  color: #bfe3ff;
-  text-shadow: 0 0 4px rgba(191, 227, 255, 0.8);
-  animation-name: snowfall-fall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
-}
-
-@keyframes snowfall-fall {
-  0% {
-    transform: translate(0, -10vh);
-  }
-  25% {
-    transform: translate(calc(var(--snowfall-drift) * -1), 25vh);
-  }
-  50% {
-    transform: translate(0, 50vh);
-  }
-  75% {
-    transform: translate(var(--snowfall-drift), 75vh);
-  }
-  100% {
-    transform: translate(0, 110vh);
-  }
-}
-
-.santa-sleigh {
-  /* top is set inline per-flight by SantaSleigh.tsx (randomized on every
-     loop restart), not fixed here. */
-  position: fixed;
-  left: 0;
-  z-index: 15;
-  background: none;
-  border: none;
-  padding: 0;
-  line-height: 0;
-  /* A dark drop-shadow so the now fully-colored silhouette still pops
-     against a light background, instead of just the icy flat shapes. */
-  filter: drop-shadow(0 2px 5px rgba(13, 13, 13, 0.35));
-  animation: santa-fly 170s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* vw-based distance covers far more real pixels on a wide desktop screen
-   than on a phone in the same fixed animation-duration, which read as
-   "flies by way too fast" on desktop — a longer duration there keeps the
-   pace closer to mobile's instead of scaling with viewport width. */
-@media (min-width: 1024px) {
-  .santa-sleigh {
-    animation-duration: 395s;
-  }
-}
-
-.santa-sleigh__reindeer,
-.santa-sleigh__rig {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.santa-sleigh__reindeer {
-  animation: reindeer-bob 0.55s ease-in-out infinite;
-}
-
-.santa-sleigh__rig {
-  animation: sleigh-rock 2.4s ease-in-out infinite;
-}
-
-@keyframes reindeer-bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-3px) rotate(-3deg);
-  }
-}
-
-@keyframes sleigh-rock {
-  0%,
-  100% {
-    transform: rotate(-1.5deg);
-  }
-  50% {
-    transform: rotate(1.5deg);
-  }
-}
-
-/* The flight itself is compressed into the first ~14% of the cycle (was
-   25% back when the cycle was 95s/220s) so stretching the TOTAL duration
-   above to make it rarer doesn't also slow the crossing itself down — the
-   real-world flight time stays close to what it was before, just with a
-   much longer wait parked off-screen (opacity 0) in between. */
-@keyframes santa-fly {
-  0% {
-    transform: translate(-30vw, 0);
-    opacity: 0;
-  }
-  1.7% {
-    opacity: 1;
-  }
-  5% {
-    transform: translate(15vw, -22px);
-  }
-  7.3% {
-    transform: translate(38vw, 2px);
-  }
-  8.9% {
-    transform: translate(65vw, 12px);
-  }
-  10.6% {
-    transform: translate(92vw, -4px);
-  }
-  12.3% {
-    transform: translate(125vw, -8px);
-    opacity: 1;
-  }
-  14%,
-  100% {
-    opacity: 0;
-    transform: translate(125vw, -8px);
-  }
-}
-
 .app-main {
   flex: 1;
   display: flex;
@@ -394,54 +256,6 @@ img {
 
 .header--detail {
   border-bottom: none;
-}
-
-.header__lights {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -5px;
-  display: flex;
-  justify-content: space-evenly;
-  padding: 0 14px;
-  pointer-events: none;
-}
-
-.header__light {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #ffcf5c;
-  box-shadow: 0 0 4px 1px rgba(255, 207, 92, 0.65);
-  animation: header-light-twinkle 2.6s ease-in-out infinite;
-}
-
-.header__light:nth-child(3n+2) {
-  background: #ff6b6b;
-  box-shadow: 0 0 4px 1px rgba(255, 107, 107, 0.65);
-}
-
-.header__light:nth-child(3n) {
-  background: #5fd98a;
-  box-shadow: 0 0 4px 1px rgba(95, 217, 138, 0.65);
-}
-
-@keyframes header-light-twinkle {
-  0%, 100% {
-    opacity: 0.35;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .header__light {
-    animation: none;
-    opacity: 0.85;
-  }
 }
 
 .header__logo {
@@ -544,10 +358,9 @@ img {
 /* ---------- Category pills ---------- */
 
 .page--catalog .header {
-  /* relative, not static — same "don't stick to the top" effect, but
-     static stops being a positioning context at all, which sent
-     .header__lights (position: absolute) off to anchor against some
-     ancestor way up the tree instead of this header's own bottom edge. */
+  /* The catalog toolbar right below is its own sticky element — the header
+     staying sticky too would stack both at the top at once instead of just
+     the toolbar once scrolled past it. */
   position: relative;
 }
 

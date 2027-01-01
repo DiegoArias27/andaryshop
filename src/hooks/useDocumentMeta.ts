@@ -25,7 +25,7 @@ function pickSiteUrl(raw: string): string {
 }
 
 const SITE_URL = pickSiteUrl(import.meta.env.VITE_SITE_URL ?? '')
-const DEFAULT_IMAGE = `${SITE_URL}/favicon-navideno.png`
+const DEFAULT_IMAGE = `${SITE_URL}/favicon.png`
 
 function setMeta(selector: string, attr: string, value: string) {
   let el = document.head.querySelector<HTMLMetaElement>(selector)
